@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="card form-card">
+    <p class="muted">
+        {% if supervisor %}
+            O supervisor pode corrigir o nome e o telefone. Perfil, unidade e situação são administrados pelo responsável.
+        {% else %}
+            O identificador é criado pelo sistema. Contas com acesso ao painel
+            podem ser atualizadas em “Meus dados”.
+        {% endif %}
+    </p>
+
+    <form method="post">
+        {{ csrf() }}
+
+        <div class="form-row">
+            <label>
+                Nome completo *
+                <input
+                    name="nome"
+                    value="{{ request.form.get('nome', person.name if person else '') }}"
+                    required
+                    maxlength="120"
+                    autocomplete="name"
+                >
+            </label>
+
+            <label>
+                Telefone
+                <input
+                    name="telefone"
+                    value="{{ request.form.get('telefone', person.phone if person else '') }}"
+                    maxlength="30"
+                    autocomplete="tel"
+                >
+            </label>
+        </div>
+
+        {% if supervisor %}
+        {% elif primary %}
+            {% if person.kind != 'administrador' %}
+                <label>
+                    Unidade *
+                    <select name="unidade" required>
+                        <option value="">Selecione</option>
+                        {% for unit in units %}
+                            <option
+                                value="{{ unit.id }}"
+                                {{ 'selected' if request.form.get('unidade', person.unit_id)|string == unit.id|string else '' }}
+                            >
+                                {{ unit.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </label>
+            {% endif %}
+
+            <label>
+                E-mail *
+                <input
+                    type="email"
+                    name="email"
+                    value="{{ request.form.get('email', person.email or '') }}"
+                    required
+                    maxlength="180"
+                    autocomplete="email"
+                >
+            </label>
+        {% else %}
+            <div class="form-row">
+                <label>
+                    Perfil *
+                    <select name="perfil" required>
+                        {% for kind in ('morador', 'visitante', 'prestador') %}
+                            <option
+                                value="{{ kind }}"
+                                {{ 'selected' if request.form.get('perfil', person.kind if person else 'morador') == kind else '' }}
+                            >
+                                {{ {'morador': 'Morador', 'visitante': 'Visitante', 'prestador': 'Prestador'}[kind] }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                {% if is_admin(g.user) %}
+                    <label>
+                        Morador responsável *
+                        <select name="owner_id" required>
+                            <option value="">Selecione</option>
+                            {% for owner in owners %}
+                                <option
+                                    value="{{ owner.id }}"
+                                    {{ 'selected' if request.form.get('owner_id', person.owner_id if person else '')|string == owner.id|string else '' }}
+                                >
+                                    {{ owner.name }} · {{ owner.unit }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <div class="actions">
+            <button type="submit">Salvar cadastro</button>
+            <a href="{{ url_for('people') }}">Voltar para pessoas</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

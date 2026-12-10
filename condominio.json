@@ -1,0 +1,81 @@
+{
+  "condominio": "Condomínio de demonstração",
+  "unidades": [
+    "Casa 01",
+    "Casa 02",
+    "Casa 03",
+    "Casa 04",
+    "Casa 05",
+    "Casa 06",
+    "Casa 07",
+    "Casa 08",
+    "Casa 09",
+    "Casa 10",
+    "Casa 11",
+    "Casa 12",
+    "Casa 13",
+    "Casa 14",
+    "Casa 15",
+    "Casa 16",
+    "Casa 17",
+    "Casa 18",
+    "Casa 19",
+    "Casa 20",
+    "Casa 21",
+    "Casa 22",
+    "Casa 23",
+    "Casa 24",
+    "Casa 25",
+    "Casa 26",
+    "Casa 27",
+    "Casa 28",
+    "Casa 29",
+    "Casa 30",
+    "Casa 31",
+    "Casa 32",
+    "Casa 33",
+    "Casa 34",
+    "Casa 35",
+    "Casa 36",
+    "Casa 37",
+    "Casa 38",
+    "Casa 39",
+    "Casa 40",
+    "Casa 41",
+    "Casa 42",
+    "Casa 43",
+    "Casa 44",
+    "Casa 45",
+    "Casa 46",
+    "Casa 47",
+    "Casa 48",
+    "Casa 49",
+    "Casa 50"
+  ],
+  "areas": [
+    {
+      "codigo": "portaria",
+      "nome": "Portaria",
+      "perfis": [
+        "morador",
+        "visitante",
+        "prestador"
+      ]
+    },
+    {
+      "codigo": "academia",
+      "nome": "Academia",
+      "perfis": [
+        "morador"
+      ]
+    },
+    {
+      "codigo": "mercado",
+      "nome": "Mercado interno",
+      "perfis": [
+        "morador",
+        "visitante"
+      ]
+    }
+  ]
+}

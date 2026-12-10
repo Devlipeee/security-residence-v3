@@ -1,0 +1,338 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+{% set independent_home = is_independent_home|default(false) %}
+{% set can_operate_packages = can_operate|default(admin|default(false)) %}
+
+{% if can_operate_packages %}
+
+<div class="columns">
+
+  <section class="card">
+
+    <h2>Registrar recebimento</h2>
+
+    <p class="muted">
+      {% if independent_home %}
+        Registre uma entrega recebida nesta residência.
+      {% else %}
+        Selecione a unidade. Os moradores ativos vinculados a ela verão
+        o aviso automaticamente.
+      {% endif %}
+    </p>
+
+    <form method="post">
+      {{ csrf() }}
+
+      <label>
+        {{ 'Residência' if independent_home else 'Unidade' }} *
+
+        <select name="unit_id" required>
+          <option value="">Selecione</option>
+
+          {% for unit in units %}
+            <option value="{{ unit.id }}">
+              {{ unit.name }}
+            </option>
+          {% endfor %}
+
+        </select>
+      </label>
+
+      <small>
+        O destinatário é identificado pela unidade selecionada.
+      </small>
+
+      <div class="form-row">
+
+        <label>
+          Tipo
+
+          <select name="package_type">
+            <option>Encomenda</option>
+            <option>Caixa</option>
+            <option>Documento</option>
+            <option>Correspondência</option>
+            <option>Outro</option>
+          </select>
+        </label>
+
+        <label>
+          Transportadora / remetente
+
+          <input
+            name="carrier"
+            maxlength="100"
+            placeholder="Ex.: Correios"
+          >
+        </label>
+
+      </div>
+
+      <label>
+        Observação
+
+        <textarea
+          name="note"
+          maxlength="300"
+          placeholder="Ex.: Caixa pequena"
+        ></textarea>
+      </label>
+
+      <button type="submit">Registrar encomenda</button>
+
+    </form>
+
+  </section>
+
+  <section class="card">
+
+    <h2>
+      {% if independent_home %}
+        Resumo da residência
+      {% else %}
+        Resumo da portaria
+      {% endif %}
+    </h2>
+
+    {% set waiting = packages|selectattr('status', 'equalto', 'aguardando')|list %}
+    {% set delivered = packages|selectattr('status', 'equalto', 'entregue')|list %}
+
+    <div class="cards">
+
+      <article class="card metric">
+        <span>Aguardando retirada</span>
+        <strong>{{ waiting|length }}</strong>
+      </article>
+
+      <article class="card metric">
+        <span>Entregues no histórico</span>
+        <strong>{{ delivered|length }}</strong>
+      </article>
+
+    </div>
+
+    <p class="muted">
+      A retirada registra o morador responsável e a data e hora da entrega.
+    </p>
+
+  </section>
+
+</div>
+
+{% endif %}
+
+
+<section class="card">
+
+  <div class="section-heading">
+
+    <div>
+
+      {% if g.user.kind == 'administrador' and not independent_home %}
+
+        <h2>Encomendas do condomínio</h2>
+        <p class="muted">
+          Consulta geral; recebimentos e retiradas são operados pela portaria.
+        </p>
+
+      {% elif g.user.kind == 'supervisor' %}
+
+        <h2>Encomendas do condomínio</h2>
+        <p class="muted">
+          Consulta geral. O recebimento e a retirada são operados pela portaria.
+        </p>
+
+      {% elif g.user.kind == 'porteiro' %}
+
+        <h2>Controle de encomendas</h2>
+        <p class="muted">
+          Registre o recebimento e a retirada de encomendas na portaria.
+        </p>
+
+      {% elif g.user.kind == 'administrador' %}
+
+        <h2>Encomendas da residência</h2>
+        <p class="muted">
+          Acompanhe as entregas da casa inteligente.
+        </p>
+
+      {% else %}
+
+        <h2>Minhas encomendas</h2>
+        <p class="muted">
+          Encomendas destinadas à sua unidade.
+        </p>
+
+      {% endif %}
+
+    </div>
+
+  </div>
+
+
+  <div class="table-wrap">
+
+    <table>
+
+      <thead>
+        <tr>
+          <th>Recebida em</th>
+
+          <th>
+            {{ 'Residência' if independent_home else 'Unidade' }}
+          </th>
+
+          <th>Tipo</th>
+          <th>Transportadora</th>
+          <th>Status</th>
+          <th>Observação</th>
+
+          {% if can_operate_packages %}
+            <th>Retirada</th>
+          {% endif %}
+
+        </tr>
+      </thead>
+
+
+      <tbody>
+
+        {% for item in packages %}
+
+          <tr>
+
+            <td>
+              {{ item.created_at|localtime }}
+            </td>
+
+            <td>
+
+              {% if not independent_home %}
+                Unidade →
+              {% endif %}
+
+              {{ item.unit }}
+
+              {% if item.resident %}
+                <small>
+                  Registro antigo: {{ item.resident }}
+                </small>
+              {% endif %}
+
+            </td>
+
+            <td>
+              {{ item.package_type }}
+            </td>
+
+            <td>
+              {{ item.carrier or '—' }}
+            </td>
+
+            <td>
+
+              <span class="status-pill {{ item.status }}">
+                {{ 'Aguardando retirada' if item.status == 'aguardando' else 'Entregue' }}
+              </span>
+
+              {% if item.delivered_at %}
+                <small>
+                  {{ item.delivered_at|localtime }}
+                  · Retirada por {{ item.delivered_to }}
+                </small>
+              {% endif %}
+
+            </td>
+
+            <td>
+              {{ item.note or '—' }}
+            </td>
+
+
+            {% if can_operate_packages %}
+
+              <td>
+
+                {% if item.status == 'aguardando' %}
+
+                  {% set unit_residents = residents_by_unit.get(item.unit_id, []) %}
+
+                  {% if unit_residents %}
+
+                    <form
+                      method="post"
+                      action="{{ url_for('deliver_package', package_id=item.id) }}"
+                      class="inline"
+                    >
+
+                      {{ csrf() }}
+
+                      <select
+                        name="resident_id"
+                        required
+                        aria-label="Morador que retirou"
+                      >
+
+                        <option value="">
+                          Quem retirou?
+                        </option>
+
+                        {% for resident in unit_residents %}
+                          <option value="{{ resident.id }}">
+                            {{ resident.name }}
+                          </option>
+                        {% endfor %}
+
+                      </select>
+
+                      <button type="submit">
+                        Registrar retirada
+                      </button>
+
+                    </form>
+
+                  {% else %}
+
+                    <small class="muted">
+                      Sem morador ativo vinculado à unidade.
+                    </small>
+
+                  {% endif %}
+
+                {% else %}
+
+                  Concluída
+
+                {% endif %}
+
+              </td>
+
+            {% endif %}
+
+          </tr>
+
+        {% else %}
+
+          <tr>
+            <td
+              colspan="{{ 7 if can_operate_packages else 6 }}"
+              class="empty"
+            >
+              Nenhuma encomenda registrada.
+            </td>
+          </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+</section>
+
+{% endblock %}

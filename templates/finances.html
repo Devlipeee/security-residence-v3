@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="welcome">
+    <div>
+        <h2>Custos e transparência</h2>
+        <p class="muted">Acompanhe despesas, orçamento e economia potencial.</p>
+    </div>
+    <form method="get" class="inline">
+        <label>
+            Mês
+            <input type="month" name="month" value="{{ month }}">
+        </label>
+        <button class="secondary">Consultar</button>
+    </form>
+</section>
+
+<div class="cards">
+    <article class="card metric">
+        <span>Despesas no mês</span>
+        <strong>{{ total|brl }}</strong>
+        <small>
+            {% if variation is not none %}
+                {{ 'Aumento' if variation > 0 else 'Redução' if variation < 0 else 'Sem alteração' }}
+                de {{ '%.1f'|format(variation|abs)|replace('.', ',') }}% em relação ao mês anterior
+            {% else %}
+                Sem despesas registradas no mês anterior para comparar
+            {% endif %}
+        </small>
+    </article>
+    <article class="card metric">
+        <span>Orçamento definido</span>
+        <strong>{{ budget_total|brl }}</strong>
+        <small>
+            {% if budget_usage is not none %}
+                {{ '%.1f'|format(budget_usage)|replace('.', ',') }}% utilizado
+            {% else %}
+                Defina limites por categoria abaixo
+            {% endif %}
+        </small>
+    </article>
+    <article class="card metric">
+        <span>Saldo do orçamento</span>
+        <strong>{{ budget_balance|brl if budget_balance is not none else '—' }}</strong>
+        <small>
+            {% if budget_balance is not none %}
+                {{ 'Disponível' if budget_balance >= 0 else 'Limite ultrapassado' }}
+            {% else %}
+                Sem orçamento cadastrado
+            {% endif %}
+        </small>
+    </article>
+    <article class="card metric">
+        <span>Economia potencial</span>
+        <strong>{{ (potential_monthly * 12)|brl }}</strong>
+        <small>
+            {% if leader %}
+                Estimativa de 10% sobre {{ leader.name }} ao longo de 12 meses
+            {% else %}
+                Disponível após registrar despesas
+            {% endif %}
+        </small>
+    </article>
+</div>
+
+<div class="columns">
+    <section class="card">
+        <h2>Despesas por categoria</h2>
+        {% for category in categories %}
+            <div class="detail-row">
+                <strong>{{ category.name }}</strong>
+                <span>
+                    {{ category.total|brl }}
+                    {% if category.budget %}
+                        <small>Limite: {{ category.budget|brl }}</small>
+                    {% endif %}
+                </span>
+            </div>
+        {% else %}
+            <p class="empty">Nenhuma despesa neste mês.</p>
+        {% endfor %}
+    </section>
+
+    <section class="card">
+        <h2>Evolução dos últimos seis meses</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Mês</th><th>Total</th></tr></thead>
+                <tbody>
+                    {% for item in trend %}
+                        <tr><td>{{ item.label }}</td><td>{{ item.total|brl }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div class="columns">
+    <section class="card">
+        <h2>Registrar despesa</h2>
+        <form method="post">
+            {{ csrf() }}
+            <input type="hidden" name="action" value="expense">
+            <div class="form-row">
+                <label>Data *<input type="date" name="date" required></label>
+                <label>Categoria *<input name="category" maxlength="60" required></label>
+            </div>
+            <label>Descrição *<input name="description" maxlength="160" required></label>
+            <div class="form-row">
+                <label>Fornecedor<input name="supplier" maxlength="120"></label>
+                <label>Valor (R$) *<input name="amount" inputmode="decimal" placeholder="1500,00" required></label>
+            </div>
+            <button type="submit">Salvar despesa</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Importar despesas CSV</h2>
+        <p class="muted">
+            Colunas: Data, Categoria, Descrição, Fornecedor (opcional) e Valor.
+            Arquivos duplicados são ignorados.
+        </p>
+        <form method="post" enctype="multipart/form-data">
+            {{ csrf() }}
+            <input type="hidden" name="action" value="import">
+            <input type="hidden" name="month" value="{{ month }}">
+            <label>Arquivo CSV *<input type="file" name="file" accept=".csv,text/csv" required></label>
+            <button type="submit">Importar arquivo</button>
+        </form>
+    </section>
+</div>
+
+<div class="columns">
+    <section class="card">
+        <h2>Definir orçamento</h2>
+        <form method="post">
+            {{ csrf() }}
+            <input type="hidden" name="action" value="budget">
+            <input type="hidden" name="month" value="{{ month }}">
+            <label>Categoria *<input name="category" maxlength="60" required></label>
+            <label>Limite mensal (R$) *<input name="amount" inputmode="decimal" required></label>
+            <button type="submit">Salvar orçamento</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Simular economia</h2>
+        <form method="post">
+            {{ csrf() }}
+            <input type="hidden" name="action" value="simulate">
+            <input type="hidden" name="month" value="{{ month }}">
+            <label>
+                Categoria *
+                <select name="category" required>
+                    <option value="">Selecione</option>
+                    {% for category in categories %}
+                        <option value="{{ category.name }}">{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Redução desejada (%) *<input type="number" name="percent" min="0.1" max="100" step="0.1" required></label>
+            <button type="submit">Calcular cenário</button>
+        </form>
+        {% if simulation %}
+            <div class="notice success spaced">
+                {{ simulation.category }}: economia estimada de
+                {{ simulation.monthly|brl }} por mês e {{ simulation.annual|brl }} em 12 meses.
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+<section class="card">
+    <h2>Lançamentos do mês</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Fornecedor</th><th>Origem</th><th>Valor</th></tr>
+            </thead>
+            <tbody>
+                {% for expense in expenses %}
+                    <tr>
+                        <td>{{ expense.expense_date }}</td>
+                        <td>{{ expense.category }}</td>
+                        <td>{{ expense.description }}</td>
+                        <td>{{ expense.supplier or '—' }}</td>
+                        <td>{{ 'Planilha' if expense.source == 'csv' else 'Manual' }}</td>
+                        <td>{{ expense.amount_cents|brl }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="empty">Nenhum lançamento.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

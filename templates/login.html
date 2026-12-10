@@ -1,0 +1,90 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="login-layout">
+    <section class="intro">
+        <div class="brand">
+            <span class="brand-icon">SR</span>
+            <span>Security Residence</span>
+        </div>
+
+        <p class="eyebrow">
+            {{ 'CASA INTELIGENTE' if is_independent_home else 'IDENTIFICAÇÃO E GESTÃO DE ACESSO' }}
+        </p>
+
+        <h1>
+            Uma entrada.<br>
+            Uma identidade.<br>
+            <span>Permissões definidas.</span>
+        </h1>
+
+        <p>
+            Gerencie pessoas, áreas e registros de acesso em um único ambiente.
+        </p>
+
+        <div class="intro-tags">
+            <span>Reconhecimento facial</span>
+            <span>Gestão por perfil</span>
+            <span>Histórico de acessos</span>
+        </div>
+
+    </section>
+
+    <section class="card login-card">
+        <p class="eyebrow">BEM-VINDO</p>
+
+        <h2>Acessar minha conta</h2>
+
+        <p class="muted">
+            Entre com os dados aprovados pela administração.
+        </p>
+
+        <form method="post">
+            {{ csrf() }}
+
+            <label>
+                E-mail *
+                <input
+                    type="email"
+                    name="email"
+                    autocomplete="username"
+                    required
+                    maxlength="180"
+                >
+            </label>
+
+            <label>
+                Senha *
+                <input
+                    type="password"
+                    name="password"
+                    autocomplete="current-password"
+                    required
+                    maxlength="128"
+                >
+            </label>
+
+            <button>Entrar no sistema</button>
+        </form>
+
+        {% if 'google' in oauth_providers or 'apple' in oauth_providers %}
+        <div class="oauth-divider"><span>ou entre com</span></div>
+        <div class="oauth-buttons">
+            {% if 'google' in oauth_providers %}
+            <a class="button oauth-button" href="{{ url_for('oauth_login', provider='google') }}">Google</a>
+            {% endif %}
+            {% if 'apple' in oauth_providers %}
+            <a class="button oauth-button" href="{{ url_for('oauth_login', provider='apple') }}">Apple</a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <p class="muted">
+            Ainda não tem acesso?
+            <a href="{{ url_for('landing') }}">Solicitar cadastro de morador</a>.
+            A conta precisa ser aprovada pelo administrador.
+        </p>
+    </section>
+</div>
+{% endblock %}

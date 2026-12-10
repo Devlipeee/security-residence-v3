@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="card form-card">
+    <h2>Criar conta da equipe</h2>
+    <p class="muted">
+        Crie acesso de supervisor ou porteiro. A senha inicial é definida pela administração;
+        informe-a ao usuário por um canal seguro.
+    </p>
+
+    <form method="post">
+        {{ csrf() }}
+
+        <div class="form-row">
+            <label>
+                Nome completo *
+                <input name="nome" value="{{ request.form.get('nome', '') }}" required maxlength="120" autocomplete="name">
+            </label>
+
+            <label>
+                Perfil *
+                <select name="perfil" required>
+                    <option value="">Selecione</option>
+                    <option value="supervisor" {{ 'selected' if request.form.get('perfil') == 'supervisor' else '' }}>Supervisor</option>
+                    <option value="porteiro" {{ 'selected' if request.form.get('perfil') == 'porteiro' else '' }}>Porteiro</option>
+                </select>
+            </label>
+        </div>
+
+        <label>
+            E-mail de acesso *
+            <input type="email" name="email" value="{{ request.form.get('email', '') }}" required maxlength="180" autocomplete="email">
+        </label>
+
+        <div class="form-row">
+            <label>
+                Senha inicial *
+                <input type="password" name="password" required minlength="10" maxlength="128" autocomplete="new-password">
+            </label>
+
+            <label>
+                Confirmar senha *
+                <input type="password" name="confirmation" required minlength="10" maxlength="128" autocomplete="new-password">
+            </label>
+        </div>
+
+        <button type="submit">Criar conta</button>
+    </form>
+</section>
+
+<section class="card">
+    <div class="section-heading">
+        <div>
+            <h2>Contas da equipe</h2>
+            <p class="muted">Desativar uma conta encerra suas sessões ativas.</p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Perfil</th>
+                    <th>E-mail</th>
+                    <th>Situação</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in accounts %}
+                    <tr>
+                        <td>{{ account.name }}</td>
+                        <td>{{ account.kind|capitalize }}</td>
+                        <td>{{ account.email }}</td>
+                        <td>
+                            <span class="badge {{ 'success' if account.active else 'error' }}">
+                                {{ 'Ativa' if account.active else 'Inativa' }}
+                            </span>
+                        </td>
+                        <td>
+                            <form
+                                method="post"
+                                action="{{ url_for('toggle_staff', person_id=account.id) }}"
+                                data-confirm="Alterar a situação desta conta da equipe?"
+                            >
+                                {{ csrf() }}
+                                <button class="text-button {{ 'danger' if account.active else '' }}">
+                                    {{ 'Desativar' if account.active else 'Reativar' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="empty">Nenhuma conta de supervisor ou porteiro cadastrada.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

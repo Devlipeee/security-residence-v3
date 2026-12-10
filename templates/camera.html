@@ -1,0 +1,220 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div id="camera-app"
+     data-person-id="{{ person.id if person else '' }}">
+
+    <div class="columns camera-columns">
+
+        <section class="card camera-card">
+
+            <div class="section-heading">
+                <h2>{{ person.name if person else 'Verificar entrada' }}</h2>
+                <span class="badge">Câmera local</span>
+            </div>
+
+            <div class="camera-stage">
+                <video
+                    id="video"
+                    autoplay
+                    playsinline
+                    muted
+                    aria-label="Visualização da câmera">
+                </video>
+                <div id="camera-hint" class="camera-hint">
+                    <span class="face-outline" aria-hidden="true"></span>
+                    <p>Posicione o rosto no centro da imagem, em ambiente iluminado.</p>
+                </div>
+            </div>
+
+            <canvas id="canvas" hidden></canvas>
+
+            <div class="actions">
+
+                <button type="button" id="start-camera">
+                    Ativar câmera
+                </button>
+
+                <button
+                    type="button"
+                    id="stop-camera"
+                    class="secondary"
+                    disabled>
+                    Desligar câmera
+                </button>
+
+            </div>
+
+            <p id="camera-status"
+               class="muted"
+               role="status">
+                A câmera está desligada.
+            </p>
+
+            <p id="camera-state" class="muted">
+                Câmera desligada
+            </p>
+
+        </section>
+
+        <section class="card camera-controls">
+
+            {% if person %}
+
+                <h2>Cadastro facial</h2>
+
+                <p>
+                    O sistema utiliza uma única fotografia
+                    para cadastrar o rosto de {{ person.name }}.
+                </p>
+
+                <p>
+                    Procure manter o rosto de frente,
+                    sem acessórios que dificultem a identificação
+                    e com iluminação adequada.
+                </p>
+
+                <div class="photo-preview">
+
+                    <h3>Pré-visualização da fotografia</h3>
+
+                    <div id="preview-empty" class="muted">
+                        Nenhuma fotografia selecionada.
+                    </div>
+
+                    <img
+                        id="preview"
+                        alt="Pré-visualização da fotografia facial"
+                        hidden
+                    >
+
+                </div>
+
+                <div class="actions">
+
+                    <button
+                        type="button"
+                        id="capture"
+                        disabled>
+                        Capturar fotografia
+                    </button>
+
+                    <button
+                        type="button"
+                        id="clear-photo"
+                        class="secondary"
+                        disabled>
+                        Descartar fotografia
+                    </button>
+
+                </div>
+
+                <label for="photo-file">
+                    Ou selecionar uma fotografia do computador
+                </label>
+
+                <input
+                    type="file"
+                    id="photo-file"
+                    accept="image/jpeg,image/png"
+                >
+
+                <label class="check">
+                    <input
+                        type="checkbox"
+                        id="acknowledged"
+                    >
+                    <span>
+                        Informei à pessoa a finalidade da coleta, o armazenamento
+                        das características faciais e a possibilidade de solicitar exclusão.
+                    </span>
+                </label>
+
+                <button
+                    type="button"
+                    id="save-face"
+                    disabled>
+                    Validar e salvar cadastro facial
+                </button>
+
+            {% else %}
+
+                <h2>Verificar acesso</h2>
+
+                <p>
+                    Selecione a área onde deseja verificar
+                    a autorização de entrada.
+                </p>
+
+                <label>
+                    Área *
+                    <select id="area" required>
+                        {% for area in areas %}
+                            <option value="{{ area.id }}">{{ area.name }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                {% if not areas %}
+
+                    <p class="notice error">
+                        Cadastre e ative uma área antes
+                        de verificar acessos.
+                    </p>
+
+                {% endif %}
+
+                <p>
+                    A fotografia capturada será comparada
+                    aos cadastros faciais existentes.
+                    A autorização dependerá da identificação
+                    e das permissões válidas.
+                </p>
+
+                <button
+                    type="button"
+                    id="check-access"
+                    disabled>
+                    Verificar acesso
+                </button>
+
+                <p class="muted">
+                    A verificação registra uma tentativa.
+                    A liberação é apenas visual e não aciona
+                    automaticamente um portão.
+                </p>
+
+            {% endif %}
+
+            <div
+                id="result"
+                role="status"
+                aria-live="polite"
+                class="notice">
+
+                Aguardando operação.
+
+            </div>
+
+            <p class="muted">
+                Atenção: o sistema não possui prova de vida.
+                Fotografias e vídeos podem enganar o reconhecimento.
+                Utilize em ambiente supervisionado e não dependa
+                exclusivamente do reconhecimento facial para
+                decisões de segurança.
+            </p>
+
+        </section>
+
+    </div>
+
+</div>
+
+<script
+    src="{{ url_for('static', filename='camera.js') }}"
+    defer>
+</script>
+
+{% endblock %}

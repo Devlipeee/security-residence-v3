@@ -1,0 +1,32 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="card form-card">
+    <p class="eyebrow">SUPORTE AO PROTÓTIPO</p>
+
+    <h2>Processamento facial</h2>
+
+    <div class="notice {{ 'success' if ok else 'error' }}">
+        {{ status }}
+    </div>
+
+    <p>
+        Este teste verifica os arquivos dos modelos e executa o processamento
+        de imagens sintéticas. Não mede a precisão com pessoas.
+    </p>
+
+    <p>
+        Se uma captura falhar, confira a mensagem da tela.
+        Para falhas técnicas, execute
+        <code>diagnostico_windows.bat</code>
+        e consulte
+        <code>instance/diagnostico.log</code>.
+        O relatório não inclui imagens nem senhas.
+    </p>
+
+    <a class="button secondary" href="{{ url_for('diagnostic') }}">
+        Executar novamente
+    </a>
+</section>
+{% endblock %}

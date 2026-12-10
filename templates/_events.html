@@ -1,0 +1,35 @@
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Data e hora (Bahia)</th>
+                <th>Pessoa</th>
+                <th>Área</th>
+                <th>Resultado</th>
+                <th>Motivo</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for event in events %}
+            <tr>
+                <td>{{ event.created_at|localtime }}</td>
+                <td>{{ event.person or 'Não identificada' }}</td>
+                <td>{{ event.area }}</td>
+                <td>
+                    <span class="badge {{ 'success' if event.allowed else 'error' }}">
+                        {{ 'Autorizado' if event.allowed else 'Negado' }}
+                    </span>
+                </td>
+                <td>{{ event.reason }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="empty">
+                    Nenhuma tentativa registrada neste período de consulta.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

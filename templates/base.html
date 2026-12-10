@@ -1,0 +1,200 @@
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+
+    <meta name="csrf-token" content="{{ session.get('csrf', '') }}">
+
+    <title>{{ title }} · Security Residence</title>
+
+    <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static',filename='mobile.css') }}">
+
+    <script src="{{ url_for('static',filename='app.js') }}" defer></script>
+</head>
+<body>
+
+{% macro csrf() %}
+<input type="hidden" name="csrf" value="{{ session.csrf }}">
+{% endmacro %}
+
+{% if g.user %}
+
+<div class="app-shell">
+
+    <button
+        class="mobile-menu-toggle"
+        type="button"
+        aria-label="Abrir menu"
+        aria-controls="main-sidebar"
+        aria-expanded="false"
+    >
+        <span aria-hidden="true">☰</span>
+        <span>Menu</span>
+    </button>
+
+    <div class="sidebar-backdrop" hidden></div>
+
+    <aside class="sidebar" id="main-sidebar">
+
+        <a class="brand" href="{{ url_for('dashboard') }}">
+            <span class="brand-mark">SR</span>
+            <span>SECURITY<strong>RESIDENCE</strong></span>
+        </a>
+
+        {% set role = g.user.kind %}
+
+        <p class="eyebrow">
+            {{ 'ADMINISTRAÇÃO' if is_admin(g.user)
+            else ('SUPERVISÃO' if role == 'supervisor'
+            else ('PORTARIA' if role == 'porteiro'
+            else 'ÁREA DO MORADOR')) }}
+        </p>
+
+        <nav aria-label="Menu principal">
+
+            {% if is_admin(g.user) %}
+
+                {% set links = [
+                    ('dashboard', 'Visão geral', '01'),
+                    ('finances', 'Custos e transparência', '02'),
+                    ('packages_page', 'Encomendas', '03'),
+                    ('people', 'Pessoas', '04'),
+                    ('settings', 'Estrutura e áreas', '05'),
+                    ('permissions', 'Permissões', '06'),
+                    ('requests_page', 'Solicitações', '07'),
+                    ('history', 'Histórico', '08'),
+                    ('camera', 'Portaria', '09'),
+                    ('account', 'Meus dados', '10'),
+                    ('diagnostic', 'Diagnóstico', '11'),
+                    ('staff', 'Equipe', '12')
+                ] %}
+
+            {% elif role == 'supervisor' %}
+
+                {% set links = [
+                    ('dashboard', 'Visão geral', '01'),
+                    ('finances', 'Custos e transparência', '02'),
+                    ('packages_page', 'Encomendas', '03'),
+                    ('people', 'Pessoas', '04'),
+                    ('history', 'Histórico', '05'),
+                    ('account', 'Meus dados', '06')
+                ] %}
+
+            {% elif role == 'porteiro' %}
+
+                {% set links = [
+                    ('dashboard', 'Painel da portaria', '01'),
+                    ('packages_page', 'Encomendas', '02'),
+                    ('camera', 'Verificar acesso', '03'),
+                    ('account', 'Meus dados', '04')
+                ] %}
+
+            {% else %}
+
+                {% set links = [
+                    ('dashboard', 'Meu painel', '01'),
+                        ('packages_page', 'Encomendas', '02'),
+                        ('people', 'Pessoas da casa', '03'),
+                        ('permissions', 'Permissões', '04'),
+                        ('account', 'Meus dados', '05')
+                ] %}
+
+            {% endif %}
+
+            {% for endpoint, label, number in links %}
+
+                <a
+                    href="{{ url_for(endpoint) }}"
+                    class="{{ 'selected' if request.endpoint == endpoint else '' }}"
+                >
+                    <span>{{ number }}</span>
+                    {{ label }}
+                </a>
+
+            {% endfor %}
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <span class="avatar">
+                {{ g.user.name[0]|upper }}
+            </span>
+
+            <div>
+                <strong>{{ g.user.name }}</strong>
+
+                <small>
+                    {{ g.user.kind|capitalize }}
+                </small>
+            </div>
+
+            <form method="post" action="{{ url_for('logout') }}">
+                {{ csrf() }}
+                <button class="text-button">Sair</button>
+            </form>
+
+        </div>
+
+    </aside>
+
+    <main class="workspace">
+
+        <header class="page-header">
+
+            <div>
+                <p class="eyebrow">GESTÃO DE ACESSO RESIDENCIAL</p>
+                <h1>{{ title }}</h1>
+            </div>
+
+            <span class="badge">
+                <span class="status-dot"></span>
+                Ambiente local
+            </span>
+
+        </header>
+
+{% else %}
+
+    <header class="public-header">
+
+        <a class="brand" href="{{ url_for('landing') }}">
+            <span class="brand-mark">SR</span>
+            <span>SECURITY<strong>RESIDENCE</strong></span>
+        </a>
+
+        <nav>
+            <a href="{{ url_for('landing') }}">Criar conta</a>
+            <a class="button secondary" href="{{ url_for('login') }}">
+                Entrar →
+            </a>
+        </nav>
+
+    </header>
+
+    <main class="public-main">
+
+{% endif %}
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+
+        <div class="notice {{ category }}" role="alert">
+            {{ message }}
+        </div>
+
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+
+    </main>
+
+{% if g.user %}
+</div>
+{% endif %}
+
+</body>
+</html>

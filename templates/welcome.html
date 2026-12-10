@@ -1,0 +1,130 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="login-layout">
+    <section class="intro">
+        <div class="brand">
+            <span class="brand-icon">SR</span>
+            <span>Security Residence</span>
+        </div>
+
+        <p class="eyebrow">
+            {{ 'CASA INTELIGENTE' if is_independent_home else 'CONDOMÍNIO RESIDENCIAL' }}
+        </p>
+
+        <h1>
+            Uma entrada.<br>
+            Uma identidade.<br>
+            <span>Permissões definidas.</span>
+        </h1>
+
+        <p>
+            Gestão de pessoas, áreas e acessos para uma residência independente ou condomínio.
+        </p>
+
+        <div class="intro-tags">
+            <span>Reconhecimento facial</span>
+            <span>Gestão por perfil</span>
+            <span>Histórico de acessos</span>
+        </div>
+
+    </section>
+
+    <section class="card login-card">
+        <p class="eyebrow">PRIMEIRO ACESSO DO MORADOR</p>
+
+        <h2>Solicitar cadastro</h2>
+
+        <p class="muted">
+            O administrador precisa aprovar o vínculo antes do primeiro acesso.
+            Após a aprovação, o responsável poderá incluir os demais moradores
+            da casa. O identificador da conta será criado pelo sistema.
+        </p>
+
+        <form method="post" action="{{ url_for('register') }}">
+            {{ csrf() }}
+
+            <label>
+                Nome completo *
+                <input
+                    name="nome"
+                    required
+                    maxlength="120"
+                    autocomplete="name"
+                >
+            </label>
+
+            <label>
+                E-mail *
+                <input
+                    type="email"
+                    name="email"
+                    required
+                    maxlength="180"
+                    autocomplete="email"
+                >
+            </label>
+
+            <label>
+                {{ 'Residência' if is_independent_home else 'Unidade' }} *
+
+                <select name="unidade" required>
+                    <option value="">Selecione</option>
+
+                    {% for unit in units %}
+                        <option value="{{ unit.id }}">
+                            {{ unit.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label>
+                Senha *
+                <input
+                    type="password"
+                    name="password"
+                    required
+                    minlength="10"
+                    maxlength="128"
+                    autocomplete="new-password"
+                >
+            </label>
+
+            <label>
+                Confirme a senha *
+                <input
+                    type="password"
+                    name="confirmation"
+                    required
+                    minlength="10"
+                    maxlength="128"
+                    autocomplete="new-password"
+                >
+            </label>
+
+            <label class="check">
+                <input
+                    type="checkbox"
+                    name="notice"
+                    value="1"
+                    required
+                >
+
+                <span>
+                    Confirmo que os dados informados são verdadeiros e que
+                    o acesso dependerá de aprovação administrativa.
+                </span>
+            </label>
+
+            <button>Enviar solicitação</button>
+        </form>
+
+        <p class="muted">
+            Já possui uma conta?
+            <a href="{{ url_for('login') }}">Entrar no sistema</a>
+        </p>
+    </section>
+</div>
+{% endblock %}

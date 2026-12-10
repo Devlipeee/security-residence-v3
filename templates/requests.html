@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="card">
+    <div class="section-heading">
+        <div>
+            <h2>Solicitações de moradores</h2>
+            <p class="muted">
+                Revise os dados e confirme a unidade antes de aprovar o acesso.
+            </p>
+        </div>
+    </div>
+
+    <div class="request-list">
+        {% for person in requests %}
+            <article>
+                <div class="section-heading">
+                    <div>
+                        <h3>{{ person.name }}</h3>
+                        <p>{{ person.identifier }} · {{ person.unit or 'Sem unidade' }}</p>
+                    </div>
+                    <span class="badge {{ 'success' if person.approval == 'aprovada' else 'error' if person.approval == 'rejeitada' else '' }}">
+                        {{ person.approval|capitalize }}
+                    </span>
+                </div>
+
+                <p class="muted">{{ person.email }}</p>
+
+                {% if person.approval == 'pendente' %}
+                    <form
+                        method="post"
+                        action="{{ url_for('review_request', person_id=person.id) }}"
+                        class="inline"
+                    >
+                        {{ csrf() }}
+                        <input type="hidden" name="unidade" value="{{ person.unit_id }}">
+                        <button name="action" value="approve">Aprovar cadastro</button>
+                        <button name="action" value="reject" class="secondary">Rejeitar</button>
+                    </form>
+                {% elif person.reviewed_at %}
+                    <small>Analisada em {{ person.reviewed_at|localtime }}</small>
+                {% endif %}
+            </article>
+        {% else %}
+            <p class="empty">Nenhuma solicitação registrada.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

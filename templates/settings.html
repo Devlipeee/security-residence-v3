@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="card">
+    <div class="section-heading">
+        <div>
+            <h2>Áreas de acesso</h2>
+            <p class="muted">
+                Ative as áreas disponíveis e escolha os perfis que podem usá-las.
+                As áreas são definidas no catálogo da residência.
+            </p>
+        </div>
+    </div>
+
+    <div class="columns">
+        {% for area in areas %}
+            <article class="card area-policy-card">
+                <form method="post">
+                    {{ csrf() }}
+                    <input type="hidden" name="area_id" value="{{ area.id }}">
+
+                    <div class="section-heading">
+                        <div>
+                            <h3>{{ area.name }}</h3>
+                            <small>{{ area.code }}</small>
+                        </div>
+                        <label class="check">
+                            <input
+                                type="checkbox"
+                                name="active"
+                                value="1"
+                                {{ 'checked' if area.active else '' }}
+                            >
+                            <span>Ativa</span>
+                        </label>
+                    </div>
+
+                    <fieldset>
+                        <legend>Perfis permitidos</legend>
+                        {% for kind, label in [('morador', 'Morador'), ('visitante', 'Visitante'), ('prestador', 'Prestador')] %}
+                            <label class="check">
+                                <input
+                                    type="checkbox"
+                                    name="perfis"
+                                    value="{{ kind }}"
+                                    {{ 'checked' if (area.id, kind) in policies else '' }}
+                                >
+                                <span>{{ label }}</span>
+                            </label>
+                        {% endfor %}
+                    </fieldset>
+
+                    <button type="submit">Salvar regras</button>
+                </form>
+            </article>
+        {% else %}
+            <p class="empty">Não há áreas cadastradas no catálogo.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

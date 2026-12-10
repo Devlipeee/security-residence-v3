@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="welcome">
+    <div>
+        <h2>Olá, {{ g.user.name }}.</h2>
+        <p>
+            {% if g.user.kind == 'administrador' %}
+                Acompanhe os cadastros e as decisões de acesso.
+            {% elif g.user.kind == 'supervisor' %}
+                Acompanhe os indicadores e consulte os registros da residência.
+            {% elif g.user.kind == 'porteiro' %}
+                Acompanhe os acessos e as atividades da portaria.
+            {% else %}
+                Confira suas permissões e acompanhe suas entradas.
+            {% endif %}
+        </p>
+    </div>
+</section>
+
+<div class="cards">
+    {% if g.user.kind in ['administrador','supervisor'] %}
+        <article class="card metric">
+            <span>Pessoas ativas</span>
+            <strong>{{ counts.pessoas }}</strong>
+            <small>Moradores, visitantes e prestadores</small>
+        </article>
+
+        <article class="card metric">
+            <span>Acessos autorizados</span>
+            <strong>{{ counts.liberados }}</strong>
+            <small>Todo o histórico</small>
+        </article>
+
+        <article class="card metric">
+            <span>Tentativas negadas</span>
+            <strong>{{ counts.negados }}</strong>
+            <small>Todo o histórico</small>
+        </article>
+    {% elif g.user.kind == 'porteiro' %}
+        <article class="card metric">
+            <span>Operação da portaria</span>
+            <strong>Ativa</strong>
+            <a href="{{ url_for('camera') }}">Verificar acesso →</a>
+        </article>
+    {% else %}
+        <article class="card metric">
+            <span>Pessoas vinculadas</span>
+            <strong>{{ counts.pessoas }}</strong>
+            <small>Pessoas ativas vinculadas à sua conta</small>
+        </article>
+
+        <article class="card metric">
+            <span>Liberações ativas</span>
+            <strong>{{ counts.liberacoes }}</strong>
+            <small>Pessoas com permissões vigentes</small>
+        </article>
+    {% endif %}
+
+    <article class="card metric">
+        <span>Encomendas aguardando</span>
+        <strong>{{ counts.encomendas }}</strong>
+        <a href="{{ url_for('packages_page') }}">
+            {% if g.user.kind=='porteiro' or (g.user.kind=='administrador' and is_independent_home) %}
+                Gerenciar encomendas
+            {% elif g.user.kind=='supervisor' or g.user.kind=='administrador' %}
+                Consultar encomendas
+            {% else %}
+                Ver minhas encomendas
+            {% endif %}
+            →
+        </a>
+    </article>
+
+    {% if counts.pendentes is defined %}
+        <article class="card metric">
+            <span>Solicitações pendentes</span>
+            <strong>{{ counts.pendentes }}</strong>
+            <a href="{{ url_for('requests_page') }}">
+                Analisar solicitações →
+            </a>
+        </article>
+    {% endif %}
+</div>
+
+{% if g.user.kind=='morador' and package_alerts %}
+    <section class="card package-alert">
+        <div class="section-heading">
+            <div>
+                <span class="package-icon" aria-hidden="true"></span>
+                <h2>Você tem encomenda na portaria</h2>
+            </div>
+            <a href="{{ url_for('packages_page') }}">Ver todas →</a>
+        </div>
+
+        {% for item in package_alerts %}
+            <p>
+                <strong>{{ item.package_type }}</strong>
+                · {{ item.received_at|localtime }}
+                · {{ item.unit }}
+                {% if item.carrier %}
+                    · {{ item.carrier }}
+                {% endif %}
+            </p>
+        {% endfor %}
+    </section>
+{% endif %}
+
+<section class="card">
+    <div class="section-heading">
+        <h2>Últimas tentativas</h2>
+        {% if g.user.kind in ['administrador','supervisor'] %}
+            <a href="{{ url_for('history') }}">Ver histórico</a>
+        {% endif %}
+    </div>
+
+    {% include '_events.html' %}
+</section>
+{% endblock %}

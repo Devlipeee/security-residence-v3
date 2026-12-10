@@ -1,0 +1,94 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="columns">
+    <section class="card">
+        <h2>Meu cadastro</h2>
+        <dl>
+            <dt>Nome</dt>
+            <dd>{{ g.user.name }}</dd>
+
+            <dt>E-mail</dt>
+            <dd>{{ g.user.email }}</dd>
+
+            <dt>Perfil</dt>
+            <dd>{{ g.user.kind|capitalize }}</dd>
+
+            <dt>Unidade</dt>
+            <dd>{{ unit.name if unit else 'Sem unidade' }}</dd>
+
+            <dt>Identificador</dt>
+            <dd>{{ g.user.identifier }}</dd>
+        </dl>
+
+        <form method="post" class="spaced">
+            {{ csrf() }}
+            <input type="hidden" name="action" value="profile">
+            <label>
+                Nome
+                <input name="nome" value="{{ g.user.name }}" required maxlength="120">
+            </label>
+            <label>
+                E-mail
+                <input type="email" name="email" value="{{ g.user.email }}" required maxlength="180">
+            </label>
+            <label>
+                Telefone
+                <input name="telefone" value="{{ g.user.phone }}" maxlength="30">
+            </label>
+            <label>
+                Senha atual para confirmar *
+                <input type="password" name="current" required autocomplete="current-password" maxlength="128">
+            </label>
+            <button type="submit">Atualizar dados</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Alterar minha senha</h2>
+
+        <form method="post">
+            {{ csrf() }}
+            <input type="hidden" name="action" value="password">
+
+            <label>
+                Senha atual *
+                <input
+                    type="password"
+                    name="current"
+                    required
+                    autocomplete="current-password"
+                    maxlength="128"
+                >
+            </label>
+
+            <label>
+                Nova senha *
+                <input
+                    type="password"
+                    name="password"
+                    required
+                    minlength="10"
+                    maxlength="128"
+                    autocomplete="new-password"
+                >
+            </label>
+
+            <label>
+                Confirmar nova senha *
+                <input
+                    type="password"
+                    name="confirmation"
+                    required
+                    minlength="10"
+                    maxlength="128"
+                    autocomplete="new-password"
+                >
+            </label>
+
+            <button>Alterar senha</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

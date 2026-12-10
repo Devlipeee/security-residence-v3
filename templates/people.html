@@ -1,0 +1,172 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="toolbar">
+    <form class="inline glass-search" method="get">
+        <label class="sr-only" for="search">Buscar pessoa</label>
+
+        <input
+            id="search"
+            name="q"
+            value="{{ q }}"
+            placeholder="Pesquisar pessoas..."
+        >
+
+        <button class="secondary">Buscar</button>
+    </form>
+
+    {% if g.user.kind=='administrador' %}
+        <a class="button" href="{{ url_for('edit_person') }}">
+            Cadastrar pessoa
+        </a>
+    {% elif g.user.kind=='morador' %}
+        <a class="button" href="{{ url_for('edit_person') }}">
+            Adicionar morador da casa
+        </a>
+    {% endif %}
+</div>
+
+<section class="card">
+    <p class="muted">
+        {% if g.user.kind=='supervisor' %}
+            Consulta geral. Edição, desativação e dados faciais são restritos à administração.
+        {% elif g.user.kind=='supervisor' %}
+            Consulta geral. O supervisor pode corrigir nome e telefone; situações, perfis e dados faciais ficam restritos à administração.
+        {% elif g.user.kind=='morador' %}
+            Moradores vinculados à sua unidade. Há apenas uma conta de painel por casa.
+        {% else %}
+            Cadastros de pessoas da residência.
+        {% endif %}
+    </p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Pessoa</th>
+                    <th>Perfil / unidade</th>
+                    <th>Situação</th>
+                    <th>Rosto</th>
+
+                    {% if g.user.kind in ['administrador','supervisor','morador'] %}
+                        <th>Ações</th>
+                    {% endif %}
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for person in people %}
+                    <tr>
+                        <td>
+                            <strong>{{ person.name|title }}</strong>
+                            <small>{{ person.identifier }}</small>
+
+                            {% if person.kind == 'morador' and person.password_hash %}
+                                <small>Responsável pela conta da casa</small>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ person.kind|capitalize }}
+                            <small>
+                                {% if person.unit %}
+                                    {{ person.unit }}
+                                {% else %}
+                                    Sem unidade
+                                {% endif %}
+                            </small>
+                        </td>
+
+                        <td>
+                            <span class="badge {{ 'success' if person.active else 'error' }}">
+                                {{ 'Ativo' if person.active else 'Inativo' }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="badge {{ 'success' if person.has_face else '' }}">
+                                {{ 'Cadastrado' if person.has_face else 'Pendente' }}
+                            </span>
+                        </td>
+
+                        {% if g.user.kind in ['administrador','supervisor','morador'] %}
+                            <td>
+                                <div class="actions">
+                                    {% if g.user.kind=='administrador' %}
+                                        <a href="{{ url_for('edit_person',person_id=person.id) }}">
+                                            Editar
+                                        </a>
+
+                                        {% if person.active %}
+                                            <a href="{{ url_for('camera',person_id=person.id) }}">
+                                                Cadastrar rosto
+                                            </a>
+                                        {% endif %}
+
+                                        {% if person.kind!='administrador' %}
+                                            <form
+                                                method="post"
+                                                action="{{ url_for('toggle_person',person_id=person.id) }}"
+                                                data-confirm="Alterar a situação deste cadastro?"
+                                            >
+                                                {{ csrf() }}
+                                                <button class="text-button">
+                                                    {{ 'Desativar' if person.active else 'Reativar' }}
+                                                </button>
+                                            </form>
+                                        {% endif %}
+
+                                        {% if person.has_face %}
+                                            <form
+                                                method="post"
+                                                action="{{ url_for('delete_face',person_id=person.id) }}"
+                                                data-confirm="Excluir o cadastro facial desta pessoa?"
+                                            >
+                                                {{ csrf() }}
+                                                <button class="text-button danger">
+                                                    Excluir rosto
+                                                </button>
+                                            </form>
+                                        {% endif %}
+
+                                    {% elif g.user.kind=='supervisor' %}
+                                        <a href="{{ url_for('edit_person',person_id=person.id) }}">
+                                            Editar dados
+                                        </a>
+                                    {% elif person.id!=g.user.id and not person.password_hash %}
+                                        <a href="{{ url_for('edit_person',person_id=person.id) }}">
+                                            Editar
+                                        </a>
+
+                                        <form
+                                            method="post"
+                                            action="{{ url_for('toggle_person',person_id=person.id) }}"
+                                            data-confirm="Alterar a situação deste morador da casa?"
+                                        >
+                                            {{ csrf() }}
+                                            <button class="text-button">
+                                                {{ 'Desativar' if person.active else 'Reativar' }}
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        {% endif %}
+                    </tr>
+
+                {% else %}
+                    <tr>
+                        <td
+                            colspan="{{ 5 if g.user.kind in ['administrador','supervisor','morador'] else 4 }}"
+                            class="empty"
+                        >
+                            Nenhuma pessoa encontrada.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

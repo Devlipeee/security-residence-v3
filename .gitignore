@@ -1,0 +1,33 @@
+# Ambiente virtual
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Banco de dados e dados privados
+instance/
+*.db
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Credenciais
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Dados biometricos
+uploads/
+faces/
+dataset/
+datasets/
+*.pkl
+*.pickle
+
+# Arquivos temporarios
+*.log
+.pytest_cache/

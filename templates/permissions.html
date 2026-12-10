@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="card">
+    <h2>Gerenciar permissões</h2>
+    <p class="muted">
+        Escolha uma pessoa vinculada à sua casa. As contas dos moradores
+        responsáveis usam as regras gerais do perfil.
+    </p>
+
+    <form method="get" class="inline">
+        <label>
+            Pessoa
+            <select name="person_id" required>
+                <option value="">Selecione</option>
+                {% for option in people %}
+                    <option
+                        value="{{ option.id }}"
+                        {{ 'selected' if person and person.id == option.id else '' }}
+                    >
+                        {{ option.name }} · {{ option.kind|capitalize }}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="secondary">Consultar</button>
+    </form>
+</section>
+
+{% if person %}
+    <section class="card">
+        <h2>Permissões de {{ person.name }}</h2>
+        <p class="muted">
+            Selecione as áreas permitidas e o período de validade.
+        </p>
+
+        <form method="post">
+            {{ csrf() }}
+            <input type="hidden" name="person_id" value="{{ person.id }}">
+
+            <fieldset class="area-options">
+                <legend>Áreas disponíveis</legend>
+                {% for area in areas %}
+                    <label class="area-option check">
+                        <input
+                            type="checkbox"
+                            name="areas"
+                            value="{{ area.id }}"
+                            {{ 'checked' if area.id in selected else '' }}
+                        >
+                        <span>{{ area.name }}</span>
+                    </label>
+                {% else %}
+                    <p class="empty">Não há áreas disponíveis para este perfil.</p>
+                {% endfor %}
+            </fieldset>
+
+            {% if person.kind == 'morador' %}
+                <label class="check">
+                    <input type="checkbox" id="no-expiry" name="sem_prazo" value="1">
+                    <span>Manter as permissões sem prazo definido</span>
+                </label>
+            {% endif %}
+
+            <div class="form-row">
+                <label>
+                    Início (horário de Brasília)
+                    <input
+                        type="datetime-local"
+                        name="inicio"
+                        value="{{ current }}"
+                        required
+                    >
+                </label>
+                <label>
+                    Término (horário de Brasília)
+                    <input
+                        type="datetime-local"
+                        name="fim"
+                        required
+                    >
+                </label>
+            </div>
+
+            <button type="submit">Salvar permissões</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <div class="section-heading">
+            <h2>Períodos cadastrados</h2>
+            {% if grants %}
+                <form
+                    method="post"
+                    action="{{ url_for('revoke_permissions', person_id=person.id) }}"
+                    data-confirm="Revogar todas as permissões desta pessoa?"
+                >
+                    {{ csrf() }}
+                    <button class="text-button danger">Revogar todas</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Área</th><th>Início</th><th>Término</th></tr>
+                </thead>
+                <tbody>
+                    {% for grant in grants %}
+                        <tr>
+                            <td>{{ grant.area }}</td>
+                            <td>{{ grant.starts_at|localtime }}</td>
+                            <td>{{ grant.ends_at|localtime }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3" class="empty">Nenhuma permissão cadastrada.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}
+{% endblock %}
