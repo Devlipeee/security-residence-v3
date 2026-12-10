@@ -98,7 +98,7 @@ def init_db():
         'PRAGMA user_version'
     ).fetchone()[0]
 
-    if version > 4:
+    if version > 8:
         raise RuntimeError(
             'Banco de uma versão mais nova. Não será alterado.'
         )
@@ -107,6 +107,54 @@ def init_db():
         "SELECT 1 FROM sqlite_master "
         "WHERE type='table' AND name='people'"
     ).fetchone()
+
+    if existing and version == 4:
+        stamp = datetime.now(timezone.utc).strftime(
+            '%Y%m%d-%H%M%S-%f'
+        )
+        backup = Path(
+            current_app.config['DATABASE']
+        ).with_name(
+            'backup-antes-v5-' + stamp + '.sqlite3'
+        )
+        with closing(sqlite3.connect(backup)) as destination:
+            db.backup(destination)
+
+    if existing and version == 5:
+        stamp = datetime.now(timezone.utc).strftime(
+            '%Y%m%d-%H%M%S-%f'
+        )
+        backup = Path(
+            current_app.config['DATABASE']
+        ).with_name(
+            'backup-antes-v6-' + stamp + '.sqlite3'
+        )
+        with closing(sqlite3.connect(backup)) as destination:
+            db.backup(destination)
+
+    if existing and version == 6:
+        stamp = datetime.now(timezone.utc).strftime(
+            '%Y%m%d-%H%M%S-%f'
+        )
+        backup = Path(
+            current_app.config['DATABASE']
+        ).with_name(
+            'backup-antes-v7-' + stamp + '.sqlite3'
+        )
+        with closing(sqlite3.connect(backup)) as destination:
+            db.backup(destination)
+
+    if existing and version == 7:
+        stamp = datetime.now(timezone.utc).strftime(
+            '%Y%m%d-%H%M%S-%f'
+        )
+        backup = Path(
+            current_app.config['DATABASE']
+        ).with_name(
+            'backup-antes-v8-' + stamp + '.sqlite3'
+        )
+        with closing(sqlite3.connect(backup)) as destination:
+            db.backup(destination)
 
     if existing and version < 2:
         # Backup SQLite consistente antes de qualquer alteração do esquema.
@@ -165,6 +213,7 @@ def init_db():
             'carrier': "TEXT NOT NULL DEFAULT ''",
             'package_type': "TEXT NOT NULL DEFAULT 'Encomenda'",
             'note': "TEXT NOT NULL DEFAULT ''",
+            'photo_file': 'TEXT',
             'received_by': 'INTEGER REFERENCES people(id)',
             'status': "TEXT NOT NULL DEFAULT 'aguardando'",
             'delivered_at': 'TEXT',
@@ -178,6 +227,8 @@ def init_db():
             'category': 'TEXT',
             'description': 'TEXT',
             'supplier': "TEXT NOT NULL DEFAULT ''",
+            'document_number': "TEXT NOT NULL DEFAULT ''",
+            'receipt_file': 'TEXT',
             'amount_cents': 'INTEGER NOT NULL DEFAULT 0',
             'source': "TEXT NOT NULL DEFAULT 'manual'",
             'import_key': 'TEXT',
@@ -373,6 +424,6 @@ def init_db():
             # not in active biometric storage.
             db.execute('DELETE FROM face_samples')
 
-        db.execute('PRAGMA user_version=4')
+        db.execute('PRAGMA user_version=8')
 
     db.execute('PRAGMA journal_mode=WAL')

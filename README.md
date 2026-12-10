@@ -47,7 +47,7 @@ $env:SR_DATABASE = "instance\demo.sqlite3"
 .\.venv\Scripts\python.exe app.py
 ```
 
-O comando cria somente contas fictícias de administrador, supervisor e porteiro, e recusa um banco que já tenha dados. As senhas são armazenadas como hashes. Mantenha `SR_DATABASE` definido nesse terminal para continuar usando o banco de demonstração; sem essa variável, o aplicativo usa `instance\residence.sqlite3`.
+O comando cria contas fictícias de administrador, supervisor, porteiro e seis moradores responsáveis pelas Casas 10, 19, 27, 34, 41 e 49, e recusa um banco que já tenha dados. As senhas são armazenadas como hashes. Mantenha `SR_DATABASE` definido nesse terminal para continuar usando o banco de demonstração; sem essa variável, o aplicativo usa `instance\residence.sqlite3`.
 
 Credenciais públicas para demonstração local:
 
@@ -56,8 +56,16 @@ Credenciais públicas para demonstração local:
 | Porteiro | `porteiro01@securityresidence.com` | `Porteiro123` |
 | Supervisor | `supervisor@securityresidence.com` | `Supervisor123` |
 | Administrador | `Admin123@adm.com` | `Admin12345` |
+| Morador — Casa 10 | `morador10@example.test` | `Morador10!` |
+| Morador — Casa 19 | `morador19@example.test` | `Morador19!` |
+| Morador — Casa 27 | `morador27@example.test` | `Morador27!` |
+| Morador — Casa 34 | `morador34@example.test` | `Morador34!` |
+| Morador — Casa 41 | `morador41@example.test` | `Morador41!` |
+| Morador — Casa 49 | `morador49@example.test` | `Morador49!` |
 
-Essas credenciais são públicas e não devem ser reutilizadas em uma instalação real. Não exponha o servidor de demonstração à internet.
+Na área financeira, administrador acessa os lançamentos detalhados, supervisor vê os totais consolidados e moradores veem os custos comuns e somente as cobranças da própria unidade. A portaria não tem acesso à área financeira. Ao gerar cobranças, o responsável principal com login recebe uma notificação interna com link para o documento.
+
+As credenciais deste quadro são fictícias e exclusivas para demonstração local. Não as reutilize em uma instalação real nem exponha o servidor de demonstração à internet.
 
 ## Iniciar e abrir o site
 
@@ -90,12 +98,20 @@ Não há contas nem senhas padrão. O administrador é criado pelo comando acima
 
 ### Perfis de acesso
 
-- **Administrador/síndico:** gestão geral, solicitações, concessão de permissões, equipe e finanças.
-- **Supervisor:** consultas gerais, finanças e correção de nome/telefone de cadastros comuns. Não aprova solicitações nem concede permissões.
-- **Porteiro:** verifica acessos e registra recebimento/retirada de encomendas. As operações ficam associadas à conta do operador.
-- **Morador responsável:** consulta e administra pessoas, encomendas e permissões da própria unidade; não acessa finanças nem dados privados de outras unidades.
+- **Administrador/síndico:** gestão geral, solicitações, equipe e finanças; consulta permissões sem concedê-las ou revogá-las.
+- **Supervisor:** consultas gerais, finanças, consulta de permissões e correção de nome/telefone de cadastros comuns. Não aprova solicitações nem altera permissões.
+- **Porteiro:** verifica acessos, registra recebimento/retirada de encomendas e consulta somente os totais financeiros consolidados. A aba **Notificações** mostra avisos de permissões; as operações ficam associadas à conta do operador.
+- **Morador responsável:** consulta encomendas e administra pessoas e permissões da própria unidade; acompanha apenas os totais financeiros consolidados e as cobranças e investimentos da própria unidade.
 
-O servidor aplica essas restrições nas rotas; ocultar uma opção no menu não é usado como controle de autorização.
+O morador responsável é o único perfil que pode conceder ou revogar permissões, sempre para pessoas vinculadas à própria unidade. Administradores e supervisores consultam as permissões ativas, programadas e históricas. A portaria, o administrador e o supervisor podem consultar a aba **Notificações**, que registra avisos internos quando uma autorização é concedida, atualizada ou revogada. O sistema não envia mensagens pelo WhatsApp; o morador pode avisar a portaria por esse canal também, se desejar. O servidor aplica essas restrições nas rotas; ocultar uma opção no menu não é usado como controle de autorização.
+
+Na página de encomendas, administrador e porteiro registram recebimentos e retiradas; supervisor e moradores têm acesso de consulta conforme o perfil e a unidade. A foto é opcional, limitada a 5 MB e mantida localmente em `instance\package-photos`; moradores só podem abrir fotos de encomendas da própria unidade.
+
+### Custos e transparência
+
+O administrador registra despesas, importa CSV com etapa de conferência, define orçamentos, anexa comprovantes, fecha competências, configura a taxa condominial e gera cobranças por unidade. Benfeitorias aprovadas ou executadas podem ser rateadas entre todas as unidades cadastradas, inclusive as desocupadas. O supervisor, o porteiro e os moradores veem apenas totais consolidados; o morador também vê somente cobranças e rateios da própria unidade. Os comprovantes são servidos apenas a administradores.
+
+O sistema gera documentos PDF de acompanhamento e cobrança. O estado da cobrança é informativo; este protótipo não processa pagamentos.
 
 ### Login com Google ou Apple (opcional)
 

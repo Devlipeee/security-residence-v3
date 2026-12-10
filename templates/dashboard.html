@@ -83,6 +83,30 @@
     {% endif %}
 </div>
 
+{% if g.user.kind in ['administrador','supervisor','porteiro'] and permission_notifications %}
+<section class="card">
+    <div class="section-heading">
+        <div>
+            <h2>Autorizações para a portaria</h2>
+            <p class="muted">Avisos enviados pelos moradores responsáveis. Confira a vigência antes de liberar a entrada.</p>
+        </div>
+        <a href="{{ url_for('notifications_page') }}">Ver todas →</a>
+        <form method="post" action="{{ url_for('mark_permission_notifications_read') }}">
+            {{ csrf() }}
+            <button class="secondary">Marcar como lidas</button>
+        </form>
+    </div>
+    {% for item in permission_notifications %}
+    <p>
+        <strong>{{ item.actor_name }}</strong>{% if item.unit %} · Unidade {{ item.unit }}{% endif %}
+        {% if item.action == 'granted' %}autorizou{% else %}revogou{% endif %}
+        a entrada de <strong>{{ item.person }}</strong> em <strong>{{ item.area }}</strong>.
+        Vigência: {{ item.starts_at|localtime }} a {{ item.ends_at|localtime }}.
+    </p>
+    {% endfor %}
+</section>
+{% endif %}
+
 {% if g.user.kind=='morador' and package_alerts %}
     <section class="card package-alert">
         <div class="section-heading">

@@ -1,0 +1,21 @@
+warning: in the working copy of 'database.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'schema.sql', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'templates/account.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'templates/base.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'templates/login.html', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'templates/welcome.html', LF will be replaced by CRLF the next time Git touches it
+ README.md                  |   30 [32m+[m[31m-[m
+ app.py                     | 1488 [32m+++++++++++++++++++++++++++++++++++++++++[m[31m---[m
+ database.py                |   55 [32m+[m[31m-[m
+ schema.sql                 |  130 [32m++++[m
+ static/mobile.css          |    6 [32m+[m[31m-[m
+ static/style.css           |  150 [32m++++[m[31m-[m
+ templates/account.html     |   66 [32m++[m
+ templates/base.html        |   58 [32m+[m[31m-[m
+ templates/dashboard.html   |   24 [32m+[m
+ templates/finances.html    |  444 [32m++++++++++[m[31m---[m
+ templates/login.html       |   71 [32m++[m[31m-[m
+ templates/packages.html    |  505 [32m++++++[m[31m---------[m
+ templates/permissions.html |  309 [32m++++++[m[31m---[m
+ templates/welcome.html     |  111 [32m++[m[31m--[m
+ 14 files changed, 2724 insertions(+), 723 deletions(-)

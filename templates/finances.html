@@ -3,17 +3,46 @@
 {% block content %}
 <section class="welcome">
     <div>
-        <h2>Custos e transparência</h2>
+        <h2>{{ 'Custos e transparência' if admin else 'Transparência financeira' }}</h2>
         <p class="muted">Acompanhe despesas, orçamento e economia potencial.</p>
     </div>
     <form method="get" class="inline">
-        <label>
-            Mês
-            <input type="month" name="month" value="{{ month }}">
-        </label>
+        <label>Mês<input type="month" name="month" value="{{ month }}"></label>
         <button class="secondary">Consultar</button>
     </form>
+    <a class="button secondary" href="{{ url_for('finance_report_pdf', month=month) }}">Gerar relatório PDF</a>
 </section>
+
+{% if not admin %}
+<div class="notice">
+    <strong>Transparência financeira.</strong>
+    O painel apresenta valores consolidados. Descrições, fornecedores e lançamentos individuais
+    ficam restritos à administração.
+</div>
+{% endif %}
+
+{% if admin %}
+<section class="card">
+    <div class="section-heading">
+        <div>
+            <h2>{{ month[5:7] }}/{{ month[:4] }} · {{ 'MÊS FECHADO' if month_closed else 'MÊS ABERTO' }}</h2>
+            {% if month_closed %}
+                <small>Fechado por {{ closure.closed_by_name or 'Administrador' }} em {{ closure.closed_at|localtime }}. Os lançamentos e o orçamento estão protegidos.</small>
+            {% else %}
+                <small>Despesas, importações e orçamento podem ser alterados enquanto o período estiver aberto.</small>
+            {% endif %}
+        </div>
+        {% if can_close_month %}
+        <form method="post" class="inline" data-confirm="Fechar {{ month[5:7] }}/{{ month[:4] }}? Os lançamentos e o orçamento deste mês ficarão bloqueados.">
+            {{ csrf() }}
+            <input type="hidden" name="action" value="close_month">
+            <input type="hidden" name="month" value="{{ month }}">
+            <button type="submit">Fechar mês</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
 
 <div class="cards">
     <article class="card metric">
@@ -35,7 +64,7 @@
             {% if budget_usage is not none %}
                 {{ '%.1f'|format(budget_usage)|replace('.', ',') }}% utilizado
             {% else %}
-                Defina limites por categoria abaixo
+                Defina limites por categoria
             {% endif %}
         </small>
     </article>
@@ -52,10 +81,12 @@
     </article>
     <article class="card metric">
         <span>Economia potencial</span>
-        <strong>{{ (potential_monthly * 12)|brl }}</strong>
+        <strong>{{ potential_annual|brl }}</strong>
         <small>
-            {% if leader %}
-                Estimativa de 10% sobre {{ leader.name }} ao longo de 12 meses
+            {% if simulations %}
+                Em 12 meses · <a href="#simulador-economia">{{ simulations|length }} cenário(s) simulado(s)</a>
+            {% elif leader %}
+                Estimativa de {{ potential_rate }}% sobre {{ leader.name }}
             {% else %}
                 Disponível após registrar despesas
             {% endif %}
@@ -63,136 +94,401 @@
     </article>
 </div>
 
+{% if insights %}
+<section class="card">
+    <h2>Análise dos custos do mês</h2>
+    <ul class="finance-insights">
+        {% for item in insights %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+</section>
+{% endif %}
+
 <div class="columns">
     <section class="card">
-        <h2>Despesas por categoria</h2>
-        {% for category in categories %}
-            <div class="detail-row">
-                <strong>{{ category.name }}</strong>
-                <span>
-                    {{ category.total|brl }}
-                    {% if category.budget %}
-                        <small>Limite: {{ category.budget|brl }}</small>
-                    {% endif %}
-                </span>
+        <div class="section-heading">
+            <div>
+                <h2>Despesas por categoria</h2>
+                <small>Selecione categorias para comparar a evolução.</small>
             </div>
+            <button type="button" class="secondary" id="clear-cost-selection" hidden>Limpar seleção</button>
+        </div>
+        {% for category in categories %}
+        <div class="detail-row finance-category-select" data-category="{{ category.name|e }}" tabindex="0" role="button" aria-pressed="false">
+            <strong>{{ category.name }}</strong>
+            <span>
+                {{ category.total|brl }}
+                {% if category.budget %}<small>Limite: {{ category.budget|brl }}</small>{% endif %}
+            </span>
+        </div>
         {% else %}
-            <p class="empty">Nenhuma despesa neste mês.</p>
+        <p class="empty">Nenhuma despesa neste mês.</p>
         {% endfor %}
     </section>
 
     <section class="card">
         <h2>Evolução dos últimos seis meses</h2>
-        <div class="table-wrap">
+        <p id="trend-caption" class="muted">Comparação do total mensal.</p>
+        <div id="trend-general" class="table-wrap">
             <table>
                 <thead><tr><th>Mês</th><th>Total</th></tr></thead>
                 <tbody>
                     {% for item in trend %}
-                        <tr><td>{{ item.label }}</td><td>{{ item.total|brl }}</td></tr>
+                    <tr><td>{{ item.label }}</td><td>{{ item.total|brl }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+        <div id="trend-selected" hidden>
+            <canvas id="category-trend-canvas" aria-label="Evolução das categorias selecionadas"></canvas>
+            <div id="category-trend-legend"></div>
+        </div>
     </section>
 </div>
 
+<div id="finance-chart-data"
+     data-labels="{{ trend|map(attribute='label')|list|tojson|forceescape }}"
+     data-series="{{ category_trends|tojson|forceescape }}"
+     hidden></div>
+
+{% if admin %}
+{% if month_closed %}
+<div class="notice">Este mês está fechado. Despesas, importações, comprovantes e orçamento ficam disponíveis somente para consulta.</div>
+{% else %}
 <div class="columns">
     <section class="card">
         <h2>Registrar despesa</h2>
-        <form method="post">
+        <form method="post" enctype="multipart/form-data">
             {{ csrf() }}
             <input type="hidden" name="action" value="expense">
             <div class="form-row">
-                <label>Data *<input type="date" name="date" required></label>
-                <label>Categoria *<input name="category" maxlength="60" required></label>
+                <label>Data *<input type="date" name="date" value="{{ today_date }}" max="{{ today_date }}" required></label>
+                <label>Categoria *
+                    <select name="category" required>
+                        <option value="">Selecione</option>
+                        {% for item in expense_category_options %}<option value="{{ item }}">{{ item }}</option>{% endfor %}
+                    </select>
+                </label>
             </div>
             <label>Descrição *<input name="description" maxlength="160" required></label>
             <div class="form-row">
-                <label>Fornecedor<input name="supplier" maxlength="120"></label>
-                <label>Valor (R$) *<input name="amount" inputmode="decimal" placeholder="1500,00" required></label>
+                <label>Fornecedor
+                    <input name="supplier" list="supplier-options" maxlength="120">
+                    <datalist id="supplier-options">
+                        {% for item in supplier_options %}<option value="{{ item.supplier }}">{% endfor %}
+                    </datalist>
+                </label>
+                <label>Documento / NF<input name="document_number" maxlength="60"></label>
             </div>
+            <div class="form-row">
+                <label>Valor (R$) *<input name="amount" inputmode="decimal" placeholder="1500,00" required></label>
+                <label>Comprovante (opcional)<input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"></label>
+            </div>
+            <small class="muted">PDF, JPG, PNG ou WEBP · máximo 5 MB.</small>
             <button type="submit">Salvar despesa</button>
         </form>
     </section>
 
     <section class="card">
-        <h2>Importar despesas CSV</h2>
-        <p class="muted">
-            Colunas: Data, Categoria, Descrição, Fornecedor (opcional) e Valor.
-            Arquivos duplicados são ignorados.
-        </p>
+        <h2>Importar planilha CSV</h2>
+        <p class="muted">Colunas obrigatórias: Data, Categoria, Descrição e Valor. Fornecedor e Documento/NF são opcionais. O arquivo será conferido antes de gravar.</p>
         <form method="post" enctype="multipart/form-data">
             {{ csrf() }}
             <input type="hidden" name="action" value="import">
             <input type="hidden" name="month" value="{{ month }}">
             <label>Arquivo CSV *<input type="file" name="file" accept=".csv,text/csv" required></label>
-            <button type="submit">Importar arquivo</button>
+            <button type="submit">Conferir planilha</button>
         </form>
     </section>
 </div>
 
-<div class="columns">
-    <section class="card">
-        <h2>Definir orçamento</h2>
-        <form method="post">
-            {{ csrf() }}
-            <input type="hidden" name="action" value="budget">
-            <input type="hidden" name="month" value="{{ month }}">
-            <label>Categoria *<input name="category" maxlength="60" required></label>
-            <label>Limite mensal (R$) *<input name="amount" inputmode="decimal" required></label>
-            <button type="submit">Salvar orçamento</button>
-        </form>
-    </section>
+{% if import_preview %}
+<section class="card" id="conferencia-importacao">
+    <h2>Conferência da importação</h2>
+    <p class="muted"><strong>Nenhuma despesa foi gravada ainda.</strong> Revise as datas e confirme a categoria de cada linha.</p>
+    <form method="post">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="confirm_import">
+        <input type="hidden" name="preview_token" value="{{ import_preview.token }}">
+        <input type="hidden" name="month" value="{{ month }}">
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Linha</th><th>Data</th><th>Categoria do arquivo</th><th>Usar categoria</th><th>Descrição</th><th>Valor</th></tr></thead>
+                <tbody>
+                    {% for item in import_preview.rows %}
+                    <tr>
+                        <td>{{ item.line }}</td>
+                        <td>
+                            <input type="date" name="date_{{ item.line }}" value="{{ item.date }}" max="{{ today_date }}" required>
+                            {% if item.future %}<small><strong>Data futura — corrija.</strong></small>{% endif %}
+                        </td>
+                        <td><strong>{{ item.raw_category }}</strong><small>{{ 'Precisa de confirmação.' if item.needs_category else 'Reconhecida.' }}</small></td>
+                        <td>
+                            <select name="category_{{ item.line }}" required>
+                                <option value="">Selecione</option>
+                                {% for cat in expense_category_options %}
+                                <option value="{{ cat }}"{% if item.category == cat %} selected{% endif %}>{{ cat }}</option>
+                                {% endfor %}
+                                <option value="__new__">+ Cadastrar nova categoria</option>
+                            </select>
+                            <input name="new_category_{{ item.line }}" maxlength="60" placeholder="Nome da nova categoria">
+                        </td>
+                        <td>{{ item.description }}</td>
+                        <td>{{ item.amount_cents|brl }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="muted">Datas futuras não podem ser importadas. Uma categoria reconhecida será lembrada nas próximas importações.</p>
+        <button type="submit">Confirmar importação</button>
+    </form>
+    <form method="post" class="spaced">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="cancel_import">
+        <input type="hidden" name="preview_token" value="{{ import_preview.token }}">
+        <input type="hidden" name="month" value="{{ month }}">
+        <button class="secondary" type="submit">Cancelar importação</button>
+    </form>
+</section>
+{% endif %}
 
-    <section class="card">
-        <h2>Simular economia</h2>
-        <form method="post">
-            {{ csrf() }}
-            <input type="hidden" name="action" value="simulate">
-            <input type="hidden" name="month" value="{{ month }}">
-            <label>
-                Categoria *
+<section class="card">
+    <h2>Definir orçamento — {{ month[5:7] }}/{{ month[:4] }}</h2>
+    <form method="post">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="budget">
+        <input type="hidden" name="month" value="{{ month }}">
+        <div class="form-row">
+            <label>Categoria *
                 <select name="category" required>
                     <option value="">Selecione</option>
-                    {% for category in categories %}
-                        <option value="{{ category.name }}">{{ category.name }}</option>
-                    {% endfor %}
+                    {% for item in expense_category_options %}<option value="{{ item }}">{{ item }}</option>{% endfor %}
+                </select>
+            </label>
+            <label>Limite mensal (R$) *<input name="amount" inputmode="decimal" required></label>
+        </div>
+        <button type="submit">Salvar orçamento</button>
+    </form>
+</section>
+{% endif %}
+{% endif %}
+
+<section class="card" id="simulador-economia">
+    <h2>Simulador de economia</h2>
+    <p class="muted">Os cenários são temporários e não alteram os lançamentos reais.</p>
+    <form method="post">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="simulate">
+        <input type="hidden" name="month" value="{{ month }}">
+        <div class="form-row">
+            <label>Categoria *
+                <select name="category" required>
+                    <option value="">Selecione</option>
+                    {% for item in categories %}<option value="{{ item.name }}">{{ item.name }}</option>{% endfor %}
                 </select>
             </label>
             <label>Redução desejada (%) *<input type="number" name="percent" min="0.1" max="100" step="0.1" required></label>
-            <button type="submit">Calcular cenário</button>
+        </div>
+        <button type="submit">Adicionar cenário</button>
+    </form>
+    {% if simulations %}
+    <div class="stack spaced">
+        {% for item in simulations %}
+        <div class="detail-row">
+            <span><strong>{{ item.category }} · -{{ item.percent }}%</strong><small>{{ item.monthly|brl }}/mês · {{ item.annual|brl }} em 12 meses</small></span>
+            <form method="post" class="inline">
+                {{ csrf() }}
+                <input type="hidden" name="action" value="remove_simulation">
+                <input type="hidden" name="month" value="{{ month }}">
+                <input type="hidden" name="category" value="{{ item.category }}">
+                <button class="secondary" type="submit">Remover</button>
+            </form>
+        </div>
+        {% endfor %}
+        <p><strong>Total estimado: {{ potential_monthly|brl }}/mês · {{ potential_annual|brl }} em 12 meses</strong></p>
+        <form method="post">
+            {{ csrf() }}
+            <input type="hidden" name="action" value="clear_simulations">
+            <input type="hidden" name="month" value="{{ month }}">
+            <button class="secondary" type="submit">Limpar simulações</button>
         </form>
-        {% if simulation %}
-            <div class="notice success spaced">
-                {{ simulation.category }}: economia estimada de
-                {{ simulation.monthly|brl }} por mês e {{ simulation.annual|brl }} em 12 meses.
-            </div>
-        {% endif %}
-    </section>
-</div>
+    </div>
+    {% endif %}
+</section>
 
-<section class="card">
-    <h2>Lançamentos do mês</h2>
+{% if admin %}
+<section class="card" id="taxa-condominial">
+    <h2>Taxa condominial e cobranças por unidade</h2>
+    {% if current_fee %}
+    <div class="notice"><strong>Taxa vigente: {{ current_fee.amount_cents|brl }}</strong> · desde {{ current_fee.effective_month[5:7] }}/{{ current_fee.effective_month[:4] }} · vencimento dia {{ current_fee.due_day }}</div>
+    {% else %}
+    <div class="notice">Nenhuma taxa condominial vigente cadastrada.</div>
+    {% endif %}
+    <details>
+        <summary>{{ 'Alterar taxa condominial' if current_fee else 'Cadastrar taxa condominial' }}</summary>
+        <form action="{{ url_for('save_condo_fee') }}" method="post">
+            {{ csrf() }}
+            <input type="hidden" name="month" value="{{ month }}">
+            <div class="form-row">
+                <label>Vigente a partir de (mm/aaaa) *<input type="text" name="effective_month" value="{{ month[5:7] }}/{{ month[:4] }}" placeholder="mm/aaaa" maxlength="7" required></label>
+                <label>Taxa (R$) *<input name="amount" inputmode="decimal" placeholder="650,00" required></label>
+                <label>Dia do vencimento *<input type="number" name="due_day" min="1" max="28" value="{{ current_fee.due_day if current_fee else 10 }}" required></label>
+            </div>
+            <button type="submit">Salvar nova vigência</button>
+        </form>
+    </details>
+    <div class="spaced">
+        <h3>Gerar cobrança mensal</h3>
+        <form action="{{ url_for('generate_monthly_charges') }}" method="post">
+            {{ csrf() }}
+            <input type="hidden" name="month" value="{{ month }}">
+            <label>Competência (mm/aaaa) *<input type="text" name="competence" value="{{ month[5:7] }}/{{ month[:4] }}" maxlength="7" placeholder="mm/aaaa" required></label>
+            <p class="muted">A cobrança usa a taxa vigente e o vencimento do mês seguinte. O rateio inclui todas as unidades cadastradas, ocupadas ou não.</p>
+            <button type="submit">Gerar cobranças das unidades</button>
+        </form>
+    </div>
+</section>
+{% endif %}
+
+{% if admin or resident %}
+<section class="card" id="cobrancas">
+    <h2>{{ 'Cobranças da competência' if admin else 'Minha cobrança condominial' }}</h2>
+    {% if charge_rows %}
     <div class="table-wrap">
         <table>
-            <thead>
-                <tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Fornecedor</th><th>Origem</th><th>Valor</th></tr>
-            </thead>
+            <thead><tr>{% if admin %}<th>Unidade</th><th>Responsável</th>{% endif %}<th>Vencimento</th><th>Total</th><th>Situação</th><th>Itens</th><th>Documento</th></tr></thead>
+            <tbody>
+                {% for row in charge_rows %}{% set c=row.charge %}
+                <tr>
+                    {% if admin %}<td>{{ c.unit_type }} {{ c.unit_name }}{% if c.section %}<small>{{ c.section }}</small>{% endif %}</td><td>{{ c.owner_name or 'Não definido' }}</td>{% endif %}
+                    <td>{{ c.due_date[8:10] }}/{{ c.due_date[5:7] }}/{{ c.due_date[:4] }}</td>
+                    <td><strong>{{ c.total_cents|brl }}</strong></td>
+                    <td>{{ row.display_status }}</td>
+                    <td>{% for item in row['items'] %}<small>{{ item.description }}{% if item.installment_number %} · parcela {{ item.installment_number }}/{{ item.installment_total }}{% endif %}: {{ item.amount_cents|brl }}</small>{% endfor %}</td>
+                    <td><a class="button secondary" href="{{ url_for('charge_document_pdf', charge_id=c.id) }}" target="_blank" rel="noopener">Ver documento</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="muted">Ainda não há cobranças geradas para esta competência.</p>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if admin %}
+<section class="card" id="benfeitorias">
+    <h2>Investimentos e benfeitorias coletivas</h2>
+    <p class="muted">O valor é rateado igualmente entre todas as unidades cadastradas, inclusive unidades desocupadas.</p>
+    <form action="{{ url_for('create_investment') }}" method="post">
+        {{ csrf() }}
+        <input type="hidden" name="month" value="{{ month }}">
+        <div class="form-row">
+            <label>Benfeitoria / investimento *<input name="title" maxlength="120" required></label>
+            <label>Data (dd/mm/aaaa) *<input name="investment_date_br" class="date-br" placeholder="dd/mm/aaaa" maxlength="10" required></label>
+            <label>Valor total (R$) *<input name="amount" inputmode="decimal" placeholder="60.000,00" required></label>
+            <label>Parcelas *<input type="number" name="installments" min="1" max="120" value="1" required></label>
+        </div>
+        <label>Descrição<input name="description" maxlength="300"></label>
+        <label>Situação *
+            <select name="status"><option value="planejado">Planejado</option><option value="aprovado">Aprovado</option><option value="executado">Executado</option></select>
+        </label>
+        <button type="submit">Cadastrar e calcular rateio</button>
+    </form>
+
+    {% for row in investment_rows %}{% set inv=row.investment %}
+    <details class="notice spaced">
+        <summary><strong>{{ inv.title }}</strong> — {{ inv.amount_cents|brl }} — {{ inv.unit_count }} unidade(s) — {{ inv.installments }} parcela(s)</summary>
+        <p>{{ inv.description or 'Sem descrição adicional.' }}</p>
+        <p class="muted">Data: {{ inv.investment_date[8:10] }}/{{ inv.investment_date[5:7] }}/{{ inv.investment_date[:4] }} · Situação: {{ inv.status|capitalize }}</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Unidade</th><th>Responsável financeiro</th><th>Ocupação</th><th>Participação</th><th>Parcelamento</th></tr></thead>
+                <tbody>
+                    {% for share in row.shares %}
+                    <tr>
+                        <td>{{ share.unit_type }} {{ share.name }}</td>
+                        <td>{{ share.owner_name or 'Não definido' }}{% if share.owner_type == 'empresa' %}<small>Unidade sem morador cadastrado</small>{% endif %}</td>
+                        <td>{{ 'Ocupada' if share.occupancy_status == 'ocupada' else 'Não ocupada' }}</td>
+                        <td>{{ share.amount_cents|brl }}</td>
+                        <td>{{ inv.installments }} × {{ (share.amount_cents // inv.installments)|brl }}{% if share.amount_cents % inv.installments %}<small>A última parcela recebe o ajuste de centavos.</small>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if row.linked_charge_count %}
+        <div class="notice"><strong>Exclusão bloqueada.</strong> Já existem cobranças vinculadas.</div>
+        {% else %}
+        <form action="{{ url_for('delete_investment', investment_id=inv.id) }}" method="post" data-confirm="Excluir esta benfeitoria e seu rateio?">
+            {{ csrf() }}
+            <input type="hidden" name="month" value="{{ month }}">
+            <button class="secondary danger" type="submit">Excluir benfeitoria</button>
+        </form>
+        {% endif %}
+    </details>
+    {% else %}
+    <p class="muted spaced">Nenhuma benfeitoria coletiva cadastrada.</p>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if resident %}
+<section class="card" id="minhas-benfeitorias">
+    <h2>Benfeitorias e investimentos da sua unidade</h2>
+    <p class="muted">Acompanhe somente a participação vinculada à sua unidade.</p>
+    {% for inv in resident_investment_rows %}
+    <div class="notice spaced">
+        <strong>{{ inv.title }}</strong>
+        <p>{{ inv.description or 'Investimento coletivo do condomínio.' }}</p>
+        <p>Participação da sua unidade: <strong>{{ inv.unit_share|brl }}</strong></p>
+        <p>Parcelamento: {{ inv.installments }} × {{ (inv.unit_share // inv.installments)|brl }}</p>
+        {% if inv.unit_share % inv.installments %}<small>A última parcela recebe o ajuste de centavos.</small>{% endif %}
+        <p class="muted">Situação: {{ inv.status|capitalize }} · Data: {{ inv.investment_date[8:10] }}/{{ inv.investment_date[5:7] }}/{{ inv.investment_date[:4] }}</p>
+    </div>
+    {% else %}
+    <p class="muted">Não há benfeitorias ou investimentos vinculados à sua unidade.</p>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% if admin %}
+<section class="card">
+    <h2>Despesas do mês</h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Fornecedor</th><th>Documento / NF</th><th>Origem</th><th>Valor</th><th>Comprovante</th></tr></thead>
             <tbody>
                 {% for expense in expenses %}
-                    <tr>
-                        <td>{{ expense.expense_date }}</td>
-                        <td>{{ expense.category }}</td>
-                        <td>{{ expense.description }}</td>
-                        <td>{{ expense.supplier or '—' }}</td>
-                        <td>{{ 'Planilha' if expense.source == 'csv' else 'Manual' }}</td>
-                        <td>{{ expense.amount_cents|brl }}</td>
-                    </tr>
+                <tr>
+                    <td>{{ expense.expense_date[8:10] }}/{{ expense.expense_date[5:7] }}/{{ expense.expense_date[:4] }}</td>
+                    <td>{{ expense.category }}</td>
+                    <td>{{ expense.description }}</td>
+                    <td>{{ expense.supplier or '—' }}</td>
+                    <td>{{ expense.document_number or '—' }}</td>
+                    <td>{{ 'Planilha' if expense.source == 'csv' else 'Manual' }}</td>
+                    <td>{{ expense.amount_cents|brl }}</td>
+                    <td>
+                        {% if expense.receipt_file %}<a class="button secondary" href="{{ url_for('finance_receipt', expense_id=expense.id) }}">Ver comprovante</a>{% endif %}
+                        {% if not month_closed %}
+                        <form action="{{ url_for('attach_expense_receipt', expense_id=expense.id) }}" method="post" enctype="multipart/form-data" class="inline">
+                            {{ csrf() }}
+                            <input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
+                            <button class="secondary" type="submit">{{ 'Substituir' if expense.receipt_file else 'Anexar' }}</button>
+                        </form>
+                        {% elif not expense.receipt_file %}—{% endif %}
+                    </td>
+                </tr>
                 {% else %}
-                    <tr><td colspan="6" class="empty">Nenhum lançamento.</td></tr>
+                <tr><td colspan="8" class="empty">Nenhum lançamento.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </section>
+{% endif %}
+
+<link rel="stylesheet" href="{{ url_for('static', filename='finance.css') }}">
+<script src="{{ url_for('static', filename='finance.js') }}" defer></script>
 {% endblock %}

@@ -42,7 +42,7 @@
         transform: translateX(-105%);
         transition: transform 200ms ease;
         overscroll-behavior: contain;
-        scrollbar-color: #c4cfd8 transparent;
+        scrollbar-color: #526b84 transparent;
         scrollbar-width: thin;
     }
 
@@ -73,10 +73,6 @@
         min-height: 44px;
         padding: 11px;
         font-size: 14px;
-    }
-
-    .sidebar nav a > span {
-        display: inline;
     }
 
     .sidebar-bottom {

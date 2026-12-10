@@ -91,4 +91,70 @@
         </form>
     </section>
 </div>
+
+{% if unit_responsible %}
+<section class="card">
+    <div class="section-heading">
+        <div>
+            <h2>Moradores da minha unidade</h2>
+            <p class="muted">
+                Os moradores adicionados ficam vinculados à sua unidade, sem conta de login.
+                O identificador interno é gerado automaticamente pelo sistema.
+            </p>
+        </div>
+        <a class="button" href="{{ url_for('people') }}">Gerenciar pessoas da unidade</a>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Morador</th>
+                    <th>Situação</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for resident in unit_residents %}
+                <tr>
+                    <td>
+                        <strong>{{ resident.name }}</strong>
+                        <small>Identificador: {{ resident.identifier }}</small>
+                    </td>
+                    <td>
+                        <span class="badge {{ 'success' if resident.active else 'error' }}">
+                            {% if resident.unit_responsible %}
+                                Responsável
+                            {% else %}
+                                {{ 'Ativo' if resident.active else 'Desativado' }}
+                            {% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        {% if not resident.unit_responsible %}
+                        <form
+                            method="post"
+                            action="{{ url_for('toggle_person',person_id=resident.id) }}"
+                            data-confirm="Alterar a situação deste morador?"
+                        >
+                            {{ csrf() }}
+                            <button class="secondary">
+                                {{ 'Desativar' if resident.active else 'Reativar' }}
+                            </button>
+                        </form>
+                        {% else %}
+                        <span class="muted">Conta responsável</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="empty">Nenhum morador vinculado à unidade.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
 {% endblock %}

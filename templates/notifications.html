@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="welcome">
+    <div>
+        <h2>Notificações</h2>
+        <p class="muted">
+            {% if role == 'morador' %}
+            Avisos de cobranças da sua unidade.
+            {% else %}
+            Autorizações concedidas, atualizadas ou revogadas pelos moradores responsáveis.
+            {% endif %}
+        </p>
+    </div>
+</section>
+
+{% if role == 'morador' %}
+<section class="card">
+    <div class="section-heading">
+        <div>
+            <h2>Cobranças da sua unidade</h2>
+            <p class="muted">{{ finance_unread_count }} não lida(s)</p>
+        </div>
+        {% if finance_unread_count %}
+        <form method="post" action="{{ url_for('mark_finance_notifications_read') }}">
+            {{ csrf() }}
+            <button class="secondary">Marcar como lidas</button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% for item in finance_notifications %}
+    <article class="card">
+        <p>
+            Uma cobrança foi gerada para <strong>{{ item.unit }}</strong>,
+            competência <strong>{{ item.competence[5:7] }}/{{ item.competence[:4] }}</strong>,
+            no valor de <strong>{{ item.total_cents|brl }}</strong>.
+        </p>
+        <p class="muted">
+            Vencimento: {{ item.due_date[8:10] }}/{{ item.due_date[5:7] }}/{{ item.due_date[:4] }}
+            · Aviso: {{ item.created_at|localtime }}
+            · {{ 'Nova' if not item.read_at else 'Lida' }}
+            · <a href="{{ url_for('charge_document_pdf', charge_id=item.charge_id) }}">Ver cobrança</a>
+        </p>
+    </article>
+    {% else %}
+    <p class="empty">Nenhum aviso de cobrança.</p>
+    {% endfor %}
+</section>
+{% else %}
+<section class="card">
+    <div class="section-heading">
+        <div>
+            <h2>Autorizações para a portaria</h2>
+            <p class="muted">{{ unread_count }} não lida(s)</p>
+        </div>
+        {% if unread_count %}
+        <form method="post" action="{{ url_for('mark_permission_notifications_read') }}">
+            {{ csrf() }}
+            <button class="secondary">Marcar como lidas</button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% for item in notifications %}
+    <article class="card">
+        <p>
+            <strong>{{ item.actor_name }}</strong>{% if item.unit %} · Unidade {{ item.unit }}{% endif %}
+            {% if item.action == 'granted' %}autorizou{% else %}revogou{% endif %}
+            a entrada de <strong>{{ item.person }}</strong> em <strong>{{ item.area }}</strong>.
+        </p>
+        <p class="muted">
+            Vigência: {{ item.starts_at|localtime }} a {{ item.ends_at|localtime }}
+            · Aviso: {{ item.created_at|localtime }}
+            · {{ 'Nova' if not item.read_at else 'Lida' }}
+        </p>
+    </article>
+    {% else %}
+    <p class="empty">Nenhuma notificação de autorização.</p>
+    {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

@@ -65,12 +65,13 @@
                     ('people', 'Pessoas', '04'),
                     ('settings', 'Estrutura e áreas', '05'),
                     ('permissions', 'Permissões', '06'),
-                    ('requests_page', 'Solicitações', '07'),
-                    ('history', 'Histórico', '08'),
-                    ('camera', 'Portaria', '09'),
-                    ('account', 'Meus dados', '10'),
-                    ('diagnostic', 'Diagnóstico', '11'),
-                    ('staff', 'Equipe', '12')
+                    ('notifications_page', 'Notificações', '07'),
+                    ('requests_page', 'Solicitações', '08'),
+                    ('history', 'Histórico', '09'),
+                    ('camera', 'Portaria', '10'),
+                    ('account', 'Meus dados', '11'),
+                    ('diagnostic', 'Diagnóstico', '12'),
+                    ('staff', 'Equipe', '13')
                 ] %}
 
             {% elif role == 'supervisor' %}
@@ -80,27 +81,32 @@
                     ('finances', 'Custos e transparência', '02'),
                     ('packages_page', 'Encomendas', '03'),
                     ('people', 'Pessoas', '04'),
-                    ('history', 'Histórico', '05'),
-                    ('account', 'Meus dados', '06')
+                    ('permissions', 'Permissões', '05'),
+                    ('notifications_page', 'Notificações', '06'),
+                    ('history', 'Histórico', '07'),
+                    ('account', 'Meus dados', '08')
                 ] %}
 
             {% elif role == 'porteiro' %}
 
                 {% set links = [
                     ('dashboard', 'Painel da portaria', '01'),
-                    ('packages_page', 'Encomendas', '02'),
-                    ('camera', 'Verificar acesso', '03'),
-                    ('account', 'Meus dados', '04')
+                    ('notifications_page', 'Notificações', '02'),
+                    ('packages_page', 'Encomendas', '03'),
+                    ('camera', 'Verificar acesso', '04'),
+                    ('account', 'Meus dados', '05')
                 ] %}
 
             {% else %}
 
                 {% set links = [
                     ('dashboard', 'Meu painel', '01'),
-                        ('packages_page', 'Encomendas', '02'),
-                        ('people', 'Pessoas da casa', '03'),
-                        ('permissions', 'Permissões', '04'),
-                        ('account', 'Meus dados', '05')
+                    ('finances', 'Custos e transparência', '02'),
+                    ('notifications_page', 'Notificações', '03'),
+                    ('packages_page', 'Encomendas', '04'),
+                    ('people', 'Pessoas da casa', '05'),
+                    ('permissions', 'Permissões', '06'),
+                    ('account', 'Meus dados', '07')
                 ] %}
 
             {% endif %}
@@ -110,9 +116,16 @@
                 <a
                     href="{{ url_for(endpoint) }}"
                     class="{{ 'selected' if request.endpoint == endpoint else '' }}"
+                    {% if request.endpoint == endpoint %}aria-current="page"{% endif %}
                 >
                     <span>{{ number }}</span>
                     {{ label }}
+                    {% if endpoint == 'notifications_page' and unread_notification_count %}
+                    <span
+                        class="notification-count"
+                        aria-label="{{ unread_notification_count }} notificações não lidas"
+                    >{{ unread_notification_count }}</span>
+                    {% endif %}
                 </a>
 
             {% endfor %}
@@ -121,21 +134,22 @@
 
         <div class="sidebar-bottom">
 
+            {% set sidebar_name = g.user.name if role == 'morador'
+                else ('Administrador' if is_admin(g.user)
+                else ('Supervisor' if role == 'supervisor'
+                else 'Porteiro')) %}
+
             <span class="avatar">
-                {{ g.user.name[0]|upper }}
+                {{ sidebar_name[0]|upper }}
             </span>
 
             <div>
-                <strong>{{ g.user.name }}</strong>
-
-                <small>
-                    {{ g.user.kind|capitalize }}
-                </small>
+                <strong>{{ sidebar_name }}</strong>
             </div>
 
             <form method="post" action="{{ url_for('logout') }}">
                 {{ csrf() }}
-                <button class="text-button">Sair</button>
+                <button class="text-button">Sair da conta</button>
             </form>
 
         </div>

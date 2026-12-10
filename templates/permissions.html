@@ -1,25 +1,84 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<section class="card">
-    <h2>Gerenciar permissões</h2>
-    <p class="muted">
-        Escolha uma pessoa vinculada à sua casa. As contas dos moradores
-        responsáveis usam as regras gerais do perfil.
-    </p>
+{% set can_manage_permissions = g.user.kind == 'morador' %}
+{% if overview %}
+<section class="welcome">
+    <div>
+        <h2>Consultar permissões</h2>
+        <p class="muted">Visão geral das permissões ativas, programadas e encerradas. O supervisor não pode alterá-las.</p>
+    </div>
+</section>
 
+<div class="cards permissions-summary">
+    <article class="card metric">
+        <span>Permissões ativas</span>
+        <strong>{{ overview_active|length }}</strong>
+    </article>
+    <article class="card metric">
+        <span>Programadas</span>
+        <strong>{{ overview_scheduled|length }}</strong>
+    </article>
+    <article class="card metric">
+        <span>No histórico</span>
+        <strong>{{ overview_history|length }}</strong>
+    </article>
+</div>
+
+{% for heading, entries, empty_message in [
+    ('Permissões ativas', overview_active, 'Nenhuma permissão ativa.'),
+    ('Permissões programadas', overview_scheduled, 'Nenhuma permissão programada.'),
+    ('Histórico de permissões', overview_history, 'Nenhuma permissão no histórico.')
+] %}
+<section class="card">
+    <h2>{{ heading }}</h2>
+    {% if heading == 'Histórico de permissões' %}
+    <p class="muted">Permissões encerradas ou vinculadas a áreas desativadas permanecem disponíveis para consulta.</p>
+    {% endif %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Pessoa</th><th>Área</th><th>Início</th><th>Término</th><th>Situação</th></tr>
+            </thead>
+            <tbody>
+                {% for item in entries %}
+                <tr>
+                    <td>{{ item.person }}</td>
+                    <td>{{ item.area }}</td>
+                    <td>{{ item.starts_at|localtime }}</td>
+                    <td>{{ item.ends_at|localtime }}</td>
+                    <td><span class="status-pill {{ item.status_class }}">{{ item.status }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="empty">{{ empty_message }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endfor %}
+
+{% else %}
+<section class="welcome">
+    <div>
+        <h2>Gerenciar permissões</h2>
+        <p class="muted">
+            Gerencie as autorizações das pessoas vinculadas à sua unidade.
+        </p>
+    </div>
+</section>
+
+<section class="card">
+    <h2>Selecionar pessoa</h2>
     <form method="get" class="inline">
         <label>
             Pessoa
             <select name="person_id" required>
                 <option value="">Selecione</option>
                 {% for option in people %}
-                    <option
-                        value="{{ option.id }}"
-                        {{ 'selected' if person and person.id == option.id else '' }}
-                    >
-                        {{ option.name }} · {{ option.kind|capitalize }}
-                    </option>
+                <option value="{{ option.id }}" {{ 'selected' if person and person.id == option.id else '' }}>
+                    {{ option.name }} · {{ option.kind|capitalize }}{% if option.unit %} · {{ option.unit }}{% endif %}
+                </option>
                 {% endfor %}
             </select>
         </label>
@@ -28,97 +87,157 @@
 </section>
 
 {% if person %}
-    <section class="card">
-        <h2>Permissões de {{ person.name }}</h2>
-        <p class="muted">
-            Selecione as áreas permitidas e o período de validade.
-        </p>
-
-        <form method="post">
-            {{ csrf() }}
-            <input type="hidden" name="person_id" value="{{ person.id }}">
-
-            <fieldset class="area-options">
-                <legend>Áreas disponíveis</legend>
-                {% for area in areas %}
-                    <label class="area-option check">
-                        <input
-                            type="checkbox"
-                            name="areas"
-                            value="{{ area.id }}"
-                            {{ 'checked' if area.id in selected else '' }}
-                        >
-                        <span>{{ area.name }}</span>
-                    </label>
+<section class="card">
+    <div class="section-heading">
+        <div>
+            <h2>Permissões de {{ person.name }}</h2>
+            <p class="muted">
+                {% if can_manage_permissions %}
+                    Escolha as áreas e o período de validade. O período será aplicado a todas as áreas selecionadas.
                 {% else %}
-                    <p class="empty">Não há áreas disponíveis para este perfil.</p>
-                {% endfor %}
-            </fieldset>
-
-            {% if person.kind == 'morador' %}
-                <label class="check">
-                    <input type="checkbox" id="no-expiry" name="sem_prazo" value="1">
-                    <span>Manter as permissões sem prazo definido</span>
-                </label>
-            {% endif %}
-
-            <div class="form-row">
-                <label>
-                    Início (horário de Brasília)
-                    <input
-                        type="datetime-local"
-                        name="inicio"
-                        value="{{ current }}"
-                        required
-                    >
-                </label>
-                <label>
-                    Término (horário de Brasília)
-                    <input
-                        type="datetime-local"
-                        name="fim"
-                        required
-                    >
-                </label>
-            </div>
-
-            <button type="submit">Salvar permissões</button>
+                    Consulta somente; alterações são restritas ao administrador e ao morador responsável.
+                {% endif %}
+            </p>
+        </div>
+        {% if can_manage_permissions and grants %}
+        <form method="post" action="{{ url_for('revoke_permissions', person_id=person.id) }}"
+              data-confirm="Revogar todas as permissões desta pessoa?">
+            {{ csrf() }}
+            <button class="text-button danger">Revogar todas</button>
         </form>
-    </section>
+        {% endif %}
+    </div>
 
-    <section class="card">
-        <div class="section-heading">
-            <h2>Períodos cadastrados</h2>
-            {% if grants %}
-                <form
-                    method="post"
-                    action="{{ url_for('revoke_permissions', person_id=person.id) }}"
-                    data-confirm="Revogar todas as permissões desta pessoa?"
-                >
-                    {{ csrf() }}
-                    <button class="text-button danger">Revogar todas</button>
-                </form>
-            {% endif %}
+    {% if can_manage_permissions %}
+    <form method="post">
+        {{ csrf() }}
+        <input type="hidden" name="person_id" value="{{ person.id }}">
+
+        <fieldset class="area-options">
+            <legend>Áreas disponíveis</legend>
+            {% for area in areas %}
+            <label class="area-option check">
+                <input type="checkbox" name="areas" value="{{ area.id }}"
+                       {{ 'checked' if area.id in selected else '' }}>
+                <span>{{ area.name }}</span>
+            </label>
+            {% else %}
+            <p class="empty">Não há áreas disponíveis para este perfil.</p>
+            {% endfor %}
+        </fieldset>
+
+        {% if person.kind == 'morador' %}
+        <label class="check">
+            <input type="checkbox" id="no-expiry" name="sem_prazo" value="1">
+            <span>Manter as permissões sem prazo definido</span>
+        </label>
+        {% endif %}
+
+        <div class="form-row">
+            <label>
+                Início · horário da Bahia (UTC−3)
+                <input type="datetime-local" name="inicio" value="{{ current }}" required>
+            </label>
+            <label>
+                Término · horário da Bahia (UTC−3)
+                <input type="datetime-local" name="fim" required>
+            </label>
         </div>
 
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr><th>Área</th><th>Início</th><th>Término</th></tr>
-                </thead>
-                <tbody>
-                    {% for grant in grants %}
-                        <tr>
-                            <td>{{ grant.area }}</td>
-                            <td>{{ grant.starts_at|localtime }}</td>
-                            <td>{{ grant.ends_at|localtime }}</td>
-                        </tr>
-                    {% else %}
-                        <tr><td colspan="3" class="empty">Nenhuma permissão cadastrada.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <button type="submit">Salvar permissões</button>
+    </form>
+    {% endif %}
+</section>
+
+<div class="cards permissions-summary">
+    <article class="card metric">
+        <span>Permissões ativas</span>
+        <strong>{{ active_permissions|length }}</strong>
+        <small>Vigentes em áreas disponíveis</small>
+    </article>
+    <article class="card metric">
+        <span>Programadas</span>
+        <strong>{{ scheduled_permissions|length }}</strong>
+        <small>Com início em uma data futura</small>
+    </article>
+    <article class="card metric">
+        <span>No histórico</span>
+        <strong>{{ history_permissions|length }}</strong>
+        <small>Encerradas ou em áreas desativadas</small>
+    </article>
+</div>
+
+<section class="card">
+    <div class="section-heading">
+        <div>
+            <h2>Permissões ativas</h2>
+            <p class="muted">Autorizações vigentes para uso nas áreas disponíveis.</p>
         </div>
-    </section>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Área</th><th>Início</th><th>Término</th><th>Situação</th></tr></thead>
+            <tbody>
+                {% for item in active_permissions %}
+                <tr>
+                    <td>{{ item.area }}</td>
+                    <td>{{ item.starts_at|localtime }}</td>
+                    <td>{{ item.ends_at|localtime }}</td>
+                    <td><span class="status-pill ativa">Ativa</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="empty">Nenhuma permissão ativa.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card">
+    <h2>Permissões programadas</h2>
+    <p class="muted">Autorizações válidas a partir do horário indicado.</p>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Área</th><th>Início</th><th>Término</th><th>Situação</th></tr></thead>
+            <tbody>
+                {% for item in scheduled_permissions %}
+                <tr>
+                    <td>{{ item.area }}</td>
+                    <td>{{ item.starts_at|localtime }}</td>
+                    <td>{{ item.ends_at|localtime }}</td>
+                    <td><span class="status-pill programada">Programada</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="empty">Nenhuma permissão programada.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card">
+    <h2>Histórico de permissões</h2>
+    <p class="muted">Permissões encerradas ou vinculadas a áreas desativadas permanecem disponíveis para consulta.</p>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Área</th><th>Início</th><th>Término</th><th>Situação</th></tr></thead>
+            <tbody>
+                {% for item in history_permissions %}
+                <tr>
+                    <td>{{ item.area }}</td>
+                    <td>{{ item.starts_at|localtime }}</td>
+                    <td>{{ item.ends_at|localtime }}</td>
+                    <td>
+                        <span class="status-pill {{ item.status_class }}">{{ item.status }}</span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="empty">Nenhuma permissão no histórico.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
 {% endif %}
 {% endblock %}

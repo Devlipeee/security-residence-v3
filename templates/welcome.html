@@ -3,15 +3,8 @@
 
 {% block content %}
 <div class="login-layout">
-    <section class="intro">
-        <div class="brand">
-            <span class="brand-icon">SR</span>
-            <span>Security Residence</span>
-        </div>
 
-        <p class="eyebrow">
-            {{ 'CASA INTELIGENTE' if is_independent_home else 'CONDOMÍNIO RESIDENCIAL' }}
-        </p>
+    <section class="intro">
 
         <h1>
             Uma entrada.<br>
@@ -20,7 +13,8 @@
         </h1>
 
         <p>
-            Gestão de pessoas, áreas e acessos para uma residência independente ou condomínio.
+            Gestão de pessoas, áreas e acessos para uma
+            residência independente ou condomínio.
         </p>
 
         <div class="intro-tags">
@@ -28,84 +22,66 @@
             <span>Gestão por perfil</span>
             <span>Histórico de acessos</span>
         </div>
-
     </section>
 
     <section class="card login-card">
-        <p class="eyebrow">PRIMEIRO ACESSO DO MORADOR</p>
 
-        <h2>Solicitar cadastro</h2>
+        <h2>Criar minha conta</h2>
 
         <p class="muted">
-            O administrador precisa aprovar o vínculo antes do primeiro acesso.
-            Após a aprovação, o responsável poderá incluir os demais moradores
-            da casa. O identificador da conta será criado pelo sistema.
+            Após criar a conta, informe seus dados e
+            solicite a vinculação à residência.
+            O acesso à unidade depende da aprovação
+            do administrador.
         </p>
 
         <form method="post" action="{{ url_for('register') }}">
             {{ csrf() }}
 
-            <label>
-                Nome completo *
-                <input
-                    name="nome"
-                    required
-                    maxlength="120"
-                    autocomplete="name"
-                >
-            </label>
-
-            <label>
+            <label for="register-email">
                 E-mail *
                 <input
+                    id="register-email"
                     type="email"
                     name="email"
                     required
                     maxlength="180"
                     autocomplete="email"
+                    placeholder="seuemail@exemplo.com"
                 >
             </label>
 
-            <label>
-                {{ 'Residência' if is_independent_home else 'Unidade' }} *
-
-                <select name="unidade" required>
-                    <option value="">Selecione</option>
-
-                    {% for unit in units %}
-                        <option value="{{ unit.id }}">
-                            {{ unit.name }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </label>
-
-            <label>
+            <label for="register-password">
                 Senha *
                 <input
+                    id="register-password"
                     type="password"
                     name="password"
                     required
                     minlength="10"
                     maxlength="128"
                     autocomplete="new-password"
+                    placeholder="Crie uma senha segura"
                 >
             </label>
 
-            <label>
+            <label for="register-confirmation">
                 Confirme a senha *
                 <input
+                    id="register-confirmation"
                     type="password"
                     name="confirmation"
                     required
                     minlength="10"
                     maxlength="128"
                     autocomplete="new-password"
+                    placeholder="Digite a senha novamente"
                 >
             </label>
 
-            <label class="check">
+            <label class="check" for="register-notice">
                 <input
+                    id="register-notice"
                     type="checkbox"
                     name="notice"
                     value="1"
@@ -113,18 +89,59 @@
                 >
 
                 <span>
-                    Confirmo que os dados informados são verdadeiros e que
-                    o acesso dependerá de aprovação administrativa.
+                    Confirmo que os dados informados
+                    são verdadeiros.
                 </span>
             </label>
 
-            <button>Enviar solicitação</button>
+            <p class="muted privacy-notice">
+                Seus dados serão usados para validar sua conta e gerenciar seu pedido de acesso ao sistema Security Residence.
+                Consulte nossa politíca de privacidade para saber mais.
+                <a href="/politica-de-privacidade">
+                    Política de Privacidade
+                </a>.
+            </p>
+
+            <button type="submit">
+                Criar conta
+            </button>
         </form>
+
+        {% if oauth_providers is defined %}
+            {% if 'google' in oauth_providers or 'apple' in oauth_providers %}
+                <div class="oauth-divider">
+                    <span>ou continue com</span>
+                </div>
+
+                <div class="oauth-buttons">
+                    {% if 'google' in oauth_providers %}
+                        <a
+                            class="button oauth-button"
+                            href="{{ url_for('oauth_login', provider='google') }}"
+                        >
+                            Continuar com Google
+                        </a>
+                    {% endif %}
+
+                    {% if 'apple' in oauth_providers %}
+                        <a
+                            class="button oauth-button"
+                            href="{{ url_for('oauth_login', provider='apple') }}"
+                        >
+                            Continuar com Apple
+                        </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endif %}
 
         <p class="muted">
             Já possui uma conta?
-            <a href="{{ url_for('login') }}">Entrar no sistema</a>
+            <a href="{{ url_for('login') }}">
+                Entrar no sistema
+            </a>
         </p>
+
     </section>
 </div>
 {% endblock %}

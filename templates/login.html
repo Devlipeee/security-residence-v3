@@ -3,15 +3,8 @@
 
 {% block content %}
 <div class="login-layout">
-    <section class="intro">
-        <div class="brand">
-            <span class="brand-icon">SR</span>
-            <span>Security Residence</span>
-        </div>
 
-        <p class="eyebrow">
-            {{ 'CASA INTELIGENTE' if is_independent_home else 'IDENTIFICAÇÃO E GESTÃO DE ACESSO' }}
-        </p>
+    <section class="intro">
 
         <h1>
             Uma entrada.<br>
@@ -20,7 +13,8 @@
         </h1>
 
         <p>
-            Gerencie pessoas, áreas e registros de acesso em um único ambiente.
+            Gestão de pessoas, áreas e acessos para uma
+            residência independente ou condomínio.
         </p>
 
         <div class="intro-tags">
@@ -28,63 +22,86 @@
             <span>Gestão por perfil</span>
             <span>Histórico de acessos</span>
         </div>
-
     </section>
 
     <section class="card login-card">
-        <p class="eyebrow">BEM-VINDO</p>
 
         <h2>Acessar minha conta</h2>
 
         <p class="muted">
-            Entre com os dados aprovados pela administração.
+            Entre com suas credenciais para acessar
+            o Security Residence.
         </p>
 
         <form method="post">
             {{ csrf() }}
 
-            <label>
+            <label for="login-email">
                 E-mail *
                 <input
+                    id="login-email"
                     type="email"
                     name="email"
                     autocomplete="username"
+                    placeholder="seuemail@exemplo.com"
                     required
                     maxlength="180"
                 >
             </label>
 
-            <label>
+            <label for="login-password">
                 Senha *
                 <input
+                    id="login-password"
                     type="password"
                     name="password"
                     autocomplete="current-password"
+                    placeholder="Digite sua senha"
                     required
                     maxlength="128"
                 >
             </label>
 
-            <button>Entrar no sistema</button>
+            <button type="submit">
+                Entrar no sistema
+            </button>
         </form>
 
-        {% if 'google' in oauth_providers or 'apple' in oauth_providers %}
-        <div class="oauth-divider"><span>ou entre com</span></div>
-        <div class="oauth-buttons">
-            {% if 'google' in oauth_providers %}
-            <a class="button oauth-button" href="{{ url_for('oauth_login', provider='google') }}">Google</a>
+        {% if oauth_providers is defined %}
+            {% if 'google' in oauth_providers or 'apple' in oauth_providers %}
+                <div class="oauth-divider">
+                    <span>ou entre com</span>
+                </div>
+
+                <div class="oauth-buttons">
+                    {% if 'google' in oauth_providers %}
+                        <a
+                            class="button oauth-button"
+                            href="{{ url_for('oauth_login', provider='google') }}"
+                        >
+                            Continuar com Google
+                        </a>
+                    {% endif %}
+
+                    {% if 'apple' in oauth_providers %}
+                        <a
+                            class="button oauth-button"
+                            href="{{ url_for('oauth_login', provider='apple') }}"
+                        >
+                            Continuar com Apple
+                        </a>
+                    {% endif %}
+                </div>
             {% endif %}
-            {% if 'apple' in oauth_providers %}
-            <a class="button oauth-button" href="{{ url_for('oauth_login', provider='apple') }}">Apple</a>
-            {% endif %}
-        </div>
         {% endif %}
 
         <p class="muted">
-            Ainda não tem acesso?
-            <a href="{{ url_for('landing') }}">Solicitar cadastro de morador</a>.
-            A conta precisa ser aprovada pelo administrador.
+            Ainda não possui uma conta?
+            <a href="{{ url_for('landing') }}">
+                Criar minha conta
+            </a>
         </p>
+
     </section>
 </div>
 {% endblock %}
